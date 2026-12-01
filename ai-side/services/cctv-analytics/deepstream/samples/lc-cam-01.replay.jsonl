@@ -1,0 +1,6 @@
+{"camera": "lc-cam-01", "class": "bird", "confidence": 0.91, "tsMs": 1000, "source": "replay:peoplenet-2.6"}
+{"camera": "lc-cam-01", "class": "person", "confidence": 0.31, "tsMs": 2000, "source": "replay:peoplenet-2.6"}
+{"camera": "lc-cam-01", "class": "person", "confidence": 0.93, "tsMs": 3000, "bbox": [0.42, 0.55, 0.08, 0.22], "source": "replay:peoplenet-2.6"}
+{"camera": "lc-cam-01", "class": "vehicle", "confidence": 0.88, "tsMs": 4500, "bbox": [0.10, 0.60, 0.25, 0.20], "source": "replay:peoplenet-2.6"}
+{"camera": "unknown-cam-9", "class": "person", "confidence": 0.95, "tsMs": 5000, "source": "replay:peoplenet-2.6"}
+{"sensorId": "pf2-cam-03", "timestamp": 6000, "objects": ["7|person|0.87", "8|bag|0.66"]}

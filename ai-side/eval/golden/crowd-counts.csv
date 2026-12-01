@@ -1,0 +1,17 @@
+# Reference crowd counts for the tier-3 gate: label = hand-counted people
+# in the frame, pred = the reference model's estimate. Frames span a quiet
+# platform through a festival-evening concourse, because a counter that is
+# only accurate when empty is useless.
+label,pred
+45,47
+88,84
+120,118
+175,169
+210,222
+340,352
+415,398
+520,545
+680,651
+95,101
+260,248
+310,325

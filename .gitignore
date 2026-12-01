@@ -1,0 +1,39 @@
+# Build artifacts
+dist/
+!dist/.gitkeep
+bin/
+build/
+
+# Compiled binaries (stray outputs from `go build`)
+/track-side/cmd
+/on-board/cmd
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspace lockfiles (regenerated)
+go.work.sum
+
+# Logs & packet captures
+*.log
+*.pcap
+*.pcapng
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
+__pycache__/
+*.pyc

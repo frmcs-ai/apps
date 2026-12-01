@@ -1,0 +1,20 @@
+{
+  "_comment": "Integration-only field-of-view calibration for NVIDIA DeepStream's sample_720p.h264. It proves the complete GPU-count -> human gate -> FRMCS dispatch path; it is not a railway-site density calibration and must not be used for an accuracy claim.",
+  "zones": {
+    "DS-SAMPLE-FOV": {
+      "station": "GPU-INTEGRATION",
+      "name": "NVIDIA DeepStream reference clip field of view",
+      "kind": "integration-test",
+      "areaM2": 2,
+      "egressWidthM": 1,
+      "advisoryDensity": 1,
+      "alertDensity": 2,
+      "criticalDensity": 3.5,
+      "cells": [],
+      "alternativeRoute": "integration-test alternate route",
+      "staffTargets": ["sip:staff-ndls-fob1@frmcs.example.com"],
+      "pisTargets": ["sip:pis-ndls-concourse@frmcs.example.com"],
+      "controlTargets": ["sip:sm-ndls@frmcs.example.com"]
+    }
+  }
+}

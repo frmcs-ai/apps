@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MMT IoT — The oneM2M Gateway Platform for Connected Sensors</title>
+<meta name="description" content="MMT IoT is a oneM2M-compliant IoT gateway platform: field gateways with LoRa & Wi-Fi HaLow feed a standards-based CSE, with manifest-driven dashboards across agriculture, railways, defense, smart city, industrial and healthcare." />
+<meta property="og:title" content="MMT IoT — oneM2M Gateway Platform" />
+<meta property="og:description" content="Standards-based middleware for IoT sensor data — collect, store, visualize." />
+<meta property="og:url" content="https://www.mmt-iot.com" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<canvas id="mesh-canvas" aria-hidden="true"></canvas>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow reveal">oneM2M Gateway Platform &middot; Standards-based IoT middleware</p>
+      <h1 class="reveal">One standard.<br><span class="grad">Every sensor.</span></h1>
+      <p class="lead reveal">MMT IoT is a oneM2M-compliant Common Services Entity that turns scattered field sensors into a single, queryable resource tree &mdash; with field gateways over <em>LoRa</em> and <em>Wi-Fi&nbsp;HaLow</em>, PostgreSQL persistence, and manifest-driven dashboards that go live without writing UI code.</p>
+      <div class="hero-cta reveal">
+        <a href="platform.html" class="btn btn-primary">Explore the platform</a>
+        <a href="verticals.html" class="btn btn-ghost">See the verticals</a>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true"><span></span>drag to orbit</div>
+  </section>
+
+  <section class="topo-section">
+    <div class="topo-card reveal">
+      <div class="topo-bar" aria-hidden="true"></div>
+      <div class="topo-grid">
+        <div>
+          <svg viewBox="0 18 480 250" role="img" aria-label="MMT IoT topology — one CSE, three gateways, sensors per tenant" class="topo-svg">
+            <defs>
+              <filter id="iot-soft" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g filter="url(#iot-soft)">
+              <rect x="145" y="20" width="170" height="48" rx="24" fill="#0a1626" stroke="#22d3ee" stroke-width="1.5"/>
+              <text x="230" y="43" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" fill="#dbeafe">CSE &mdash; oneM2M Cloud</text>
+              <text x="230" y="59" text-anchor="middle" font-size="9" fill="#f59e0b" letter-spacing="2">MULTI-TENANT</text>
+            </g>
+            <g>
+              <line class="topo-link" x1="230" y1="68" x2="80" y2="136" stroke="#34d399" stroke-opacity="0.6" stroke-dasharray="4 4" stroke-width="1.5"/>
+              <rect x="20" y="136" width="120" height="56" rx="10" fill="#12203a" stroke="#34d399" stroke-width="2"/>
+              <text x="80" y="154" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Gateway 1</text>
+              <text x="80" y="172" text-anchor="middle" font-size="9" fill="#34d399" letter-spacing="1.2">AI &middot; FARMCO</text>
+              <line class="topo-link2" x1="80" y1="192" x2="43.3" y2="216" stroke="#34d399" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="27.0" y="216" width="32.7" height="44" rx="6" fill="#0a1322" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="43.3" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Soil</text>
+              <text x="43.3" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">68%</text>
+              <line class="topo-link2" x1="80" y1="192" x2="80.0" y2="216" stroke="#34d399" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="63.7" y="216" width="32.7" height="44" rx="6" fill="#0a1322" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="80.0" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Temp</text>
+              <text x="80.0" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">24&deg;C</text>
+              <line class="topo-link2" x1="80" y1="192" x2="116.7" y2="216" stroke="#34d399" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="100.3" y="216" width="32.7" height="44" rx="6" fill="#0a1322" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="116.7" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Humid</text>
+              <text x="116.7" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">72%</text>
+            </g>
+            <g>
+              <line class="topo-link" x1="230" y1="68" x2="230" y2="136" stroke="#f59e0b" stroke-opacity="0.6" stroke-dasharray="4 4" stroke-width="1.5"/>
+              <rect x="170" y="136" width="120" height="56" rx="10" fill="#12203a" stroke="#f59e0b" stroke-width="2"/>
+              <text x="230" y="154" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Gateway 2</text>
+              <text x="230" y="172" text-anchor="middle" font-size="9" fill="#f59e0b" letter-spacing="1.2">AI &middot; LOGISTICSCO</text>
+              <line class="topo-link2" x1="230" y1="192" x2="202.5" y2="216" stroke="#f59e0b" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="177.0" y="216" width="51.0" height="44" rx="6" fill="#0a1322" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="202.5" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">GPS</text>
+              <text x="202.5" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#f59e0b">Active</text>
+              <line class="topo-link2" x1="230" y1="192" x2="257.5" y2="216" stroke="#f59e0b" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="232.0" y="216" width="51.0" height="44" rx="6" fill="#0a1322" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="257.5" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Weight</text>
+              <text x="257.5" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#f59e0b">42 kg</text>
+            </g>
+            <g>
+              <line class="topo-link" x1="230" y1="68" x2="380" y2="136" stroke="#8b5cf6" stroke-opacity="0.6" stroke-dasharray="4 4" stroke-width="1.5"/>
+              <rect x="320" y="136" width="120" height="56" rx="10" fill="#12203a" stroke="#8b5cf6" stroke-width="2"/>
+              <text x="380" y="154" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Gateway 3</text>
+              <text x="380" y="172" text-anchor="middle" font-size="9" fill="#8b5cf6" letter-spacing="1.2">AI &middot; ENERGYINC</text>
+              <line class="topo-link2" x1="380" y1="192" x2="343.3" y2="216" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="327.0" y="216" width="32.7" height="44" rx="6" fill="#0a1322" stroke="#8b5cf6" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="343.3" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Volt</text>
+              <text x="343.3" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#8b5cf6">230 V</text>
+              <line class="topo-link2" x1="380" y1="192" x2="380.0" y2="216" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="363.7" y="216" width="32.7" height="44" rx="6" fill="#0a1322" stroke="#8b5cf6" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="380.0" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Power</text>
+              <text x="380.0" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#8b5cf6">3.2 kW</text>
+              <line class="topo-link2" x1="380" y1="192" x2="416.7" y2="216" stroke="#8b5cf6" stroke-opacity="0.4" stroke-width="1"/>
+              <rect x="400.3" y="216" width="32.7" height="44" rx="6" fill="#0a1322" stroke="#8b5cf6" stroke-opacity="0.55" stroke-width="1"/>
+              <text x="416.7" y="230" text-anchor="middle" font-size="9" fill="#cdd9f0" letter-spacing="0.5">Relay</text>
+              <text x="416.7" y="246" text-anchor="middle" font-size="11" font-weight="700" fill="#8b5cf6">ON</text>
+            </g>
+          </svg>
+        </div>
+        <aside class="topo-aside">
+          <p class="kicker">Topology</p>
+          <h2>Multi&#8209;Tenant IoT Platform</h2>
+          <p>Multiple gateways, thousands of sensors &mdash; one CSE. oneM2M-compliant multi-tenant resource management with per-tenant isolation, RBAC and audit.</p>
+          <ul class="topo-list">
+            <li>One central CSE &mdash; many tenants, many gateways</li>
+            <li>Per-gateway sensor fan-out with live telemetry</li>
+            <li>Hierarchical resource tree, FilterCriteria discovery</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat reveal"><b data-count="6">0</b><span>Production verticals</span></div>
+    <div class="stat reveal"><b data-count="40" class="suffix" data-suffix="+">0</b><span>Sensor node types</span></div>
+    <div class="stat reveal"><b data-count="100" class="suffix" data-suffix="%">0</b><span>oneM2M TS-0009 HTTP binding</span></div>
+    <div class="stat reveal"><b data-count="2">0</b><span>ESP32 hardware-ready nodes</span></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head reveal">
+      <span class="kicker">The platform</span>
+      <h2>Standards-based middleware, from sensor to screen.</h2>
+      <p>A single Common Services Entity ingests every gateway, stores it in a hierarchical oneM2M resource tree, and serves it to dashboards in real time &mdash; no per-deployment glue code.</p>
+    </div>
+    <div class="grid">
+      <article class="card reveal"><div class="ic">🌳</div><h3>oneM2M resource tree</h3><p>Full hierarchical CRUD with <code>la</code>/<code>ol</code> virtual resources, X-M2M headers and FilterCriteria discovery &mdash; an interoperable backbone, not a bespoke API.</p><a class="chip" href="technology.html" style="margin-top:14px">Architecture &rarr;</a></article>
+      <article class="card reveal"><div class="ic">📡</div><h3>Multi-radio gateways</h3><p>Raspberry Pi field gateways bridge LoRa (SX1276 SPI), Wi-Fi HaLow (UDP) and plain HTTP &mdash; parse, split and retry-forward into the central CSE.</p><a class="chip" href="platform.html" style="margin-top:14px">Gateways &rarr;</a></article>
+      <article class="card reveal"><div class="ic">🗂️</div><h3>PostgreSQL persistence</h3><p>JSONB attributes, connection pooling and atomic transactions, with container-level max-instance retention and automatic FIFO cleanup.</p><a class="chip" href="platform.html" style="margin-top:14px">Data layer &rarr;</a></article>
+      <article class="card reveal"><div class="ic">📊</div><h3>Manifest-driven dashboards</h3><p>Add a vertical with a JSON manifest and a few ~60-line sensor files. Cards, charts, alerts and live SVG scenes render with zero UI changes.</p><a class="chip" href="verticals.html" style="margin-top:14px">Dashboards &rarr;</a></article>
+      <article class="card reveal"><div class="ic">🔔</div><h3>Real-time notifications</h3><p>WebSocket subscriptions with persistent tracking push new readings to clients the instant they land in the tree.</p><a class="chip" href="technology.html" style="margin-top:14px">Live data &rarr;</a></article>
+      <article class="card reveal"><div class="ic">🔐</div><h3>Multi-tenant auth</h3><p>JWT tokens for users, API keys for gateways, role-based access &mdash; many applications and fleets on one CSE, cleanly isolated.</p><a class="chip" href="specs.html" style="margin-top:14px">Security &rarr;</a></article>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="section-head reveal">
+      <span class="kicker">Verticals</span>
+      <h2>Six end-to-end scenarios, ready to run.</h2>
+      <p>Each ships with simulated sensor fleets producing the exact JSON shape the real firmware will send &mdash; so hardware plugs in later <em>without changing the application layer</em>.</p>
+    </div>
+    <div class="vert-grid">
+      <a class="vert-card reveal" href="verticals.html#agriculture" style="--vc:#3fb950"><span class="vert-emoji">🌾</span><h3>Agriculture</h3><span class="vert-ae">CSmartAgri</span><p>Field sensors, borewell, drone, camera, weather, greenhouse &amp; an ESP32 field node.</p><div class="vert-meta"><span>7 node types</span><span>:5680</span></div></a>
+      <a class="vert-card reveal" href="verticals.html#railways" style="--vc:#f59e0b"><span class="vert-emoji">🛤️</span><h3>Railways</h3><span class="vert-ae">CSmartRail</span><p>Track, signals, level crossings, axle bearings, catenary, bridge &amp; predictive maintenance.</p><div class="vert-meta"><span>7 node types</span><span>:5681</span></div></a>
+      <a class="vert-card reveal" href="verticals.html#defense" style="--vc:#ef4444"><span class="vert-emoji">🛡️</span><h3>Defense</h3><span class="vert-ae">CSmartDefense</span><p>Perimeter fence, thermal, seismic, RF, UAV detect, depot &amp; soldier telemetry.</p><div class="vert-meta"><span>7 node types</span><span>:5682</span></div></a>
+      <a class="vert-card reveal" href="verticals.html#smartcity" style="--vc:#22d3ee"><span class="vert-emoji">🏙️</span><h3>Smart City</h3><span class="vert-ae">CSmartCity</span><p>Air quality, smart lighting, traffic, parking, waste bins, weather &amp; flood sensing.</p><div class="vert-meta"><span>7 node types</span><span>:5683</span></div></a>
+      <a class="vert-card reveal" href="verticals.html#industrial" style="--vc:#a78bfa"><span class="vert-emoji">🏭</span><h3>Industrial</h3><span class="vert-ae">CSmartFactory</span><p>Vibration, motor health, thermal, OEE, compressed air, conveyor &amp; energy metering.</p><div class="vert-meta"><span>7 node types</span><span>:5684</span></div></a>
+      <a class="vert-card reveal" href="verticals.html#healthcare" style="--vc:#2dd4bf"><span class="vert-emoji">🏥</span><h3>Healthcare</h3><span class="vert-ae">CSmartHealth</span><p>ESP32 patient monitor: HR/SpO₂, body temp, ECG, fall detection, room air &amp; alerts.</p><div class="vert-meta"><span>ESP32 node</span><span>:5685</span></div></a>
+    </div>
+  </section>
+
+  <section class="section cta">
+    <div class="cta-card reveal">
+      <h2>From pilot to fleet, on one standard.</h2>
+      <p>MMT IoT partners with system integrators, OEMs and research teams who need interoperable IoT infrastructure that scales across domains. Let&rsquo;s talk about your deployment.</p>
+      <div class="hero-cta"><a href="contact.html" class="btn btn-primary">Request a demo</a><a href="technology.html" class="btn btn-ghost">See the architecture</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div>
+      <p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p>
+      <p class="muted">www.mmt-iot.com</p>
+    </div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "$schema": "rules-v1",
+  "rules": [
+    {
+      "name": "railway-point-fault",
+      "source": {
+        "container_pattern": "railway-sensors/wayside/points/+point/status",
+        "all_of": [
+          {"path": "con.fault", "op": "eq", "value": true}
+        ]
+      },
+      "action": {
+        "service": "advisory-messaging",
+        "endpoint": "/advisory",
+        "body": {
+          "kind": "critical",
+          "text": "Point machine {{.match.point}} fault from oneM2M",
+          "targets": ["sip:controller-north@frmcs.example.com"]
+        }
+      }
+    }
+  ]
+}
+

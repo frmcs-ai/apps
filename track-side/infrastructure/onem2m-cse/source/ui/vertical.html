@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MMT Vertical Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/scenes.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+    .user-bar { display:flex; align-items:center; gap:10px; font-size:12px; }
+    .tenant-badge { background:#1f6feb1a; border:1px solid #1f6feb66; border-radius:999px;
+      padding:3px 11px; color:#58a6ff; font-size:11px; font-weight:500; }
+    .username { color:#8b949e; }
+    .btn-logout { background:none; border:1px solid #30363d; border-radius:6px;
+      color:#8b949e; padding:4px 12px; cursor:pointer; font-size:11px;
+      transition:border-color 0.15s, color 0.15s; }
+    .btn-logout:hover { border-color:#f85149; color:#f85149; }
+    .header h1 { display:flex; align-items:center; gap:10px; }
+    .header .subtitle { font-size:11px; color:#8b949e; font-weight:400; }
+    .back-link { color:#8b949e; font-size:12px; text-decoration:none;
+      border:1px solid #30363d; padding:4px 12px; border-radius:6px;
+      transition:border-color 0.15s, color 0.15s; }
+    .back-link:hover { color:#58a6ff; border-color:#58a6ff; }
+
+    /* Sensor cards */
+    .sensor-cards {
+      display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));
+      gap:14px; padding:18px 20px 28px; flex:1; overflow-y:auto; align-content:start;
+    }
+    .section-label {
+      grid-column:1/-1; font-size:11px; color:#8b949e; font-weight:600;
+      text-transform:uppercase; letter-spacing:1.4px; padding:14px 0 6px 0;
+      border-bottom:1px solid #21262d; margin-bottom:2px;
+      display:flex; align-items:center; gap:9px;
+    }
+    .section-label::before {
+      content:""; width:3px; height:13px; border-radius:2px;
+      background:var(--accent, #58a6ff); flex:none;
+    }
+    .section-label .ic { font-size:14px; }
+    .sensor-card {
+      background:linear-gradient(180deg, #161b22 0%, #141920 100%);
+      border:1px solid #262d36; border-radius:12px;
+      padding:15px 17px 13px;
+      box-shadow:0 1px 3px rgba(0,0,0,0.25);
+      transition:border-color 0.25s, transform 0.15s, box-shadow 0.25s;
+      display:flex; flex-direction:column;
+    }
+    .sensor-card:hover {
+      transform:translateY(-2px);
+      box-shadow:0 8px 22px rgba(0,0,0,0.35);
+      border-color:#3a424d;
+    }
+    .sensor-card.live { border-color:rgba(63,185,80,0.5); }
+    .sensor-card.live:hover { border-color:rgba(63,185,80,0.8); }
+    .sensor-card.alert-warn { border-color:rgba(210,153,34,0.65); box-shadow:0 0 0 1px rgba(210,153,34,0.15), 0 1px 3px rgba(0,0,0,0.25); }
+    .sensor-card.alert-crit { border-color:rgba(248,81,73,0.7); box-shadow:0 0 0 1px rgba(248,81,73,0.18), 0 1px 3px rgba(0,0,0,0.25); }
+    .sensor-card h3 {
+      margin:0 0 3px 0; font-size:13.5px; font-weight:600; color:#dde4ec;
+      display:flex; align-items:center; gap:8px; letter-spacing:0.1px;
+    }
+    .sensor-card h3 .ic { font-size:15px; }
+    .sensor-card h3 .dot { width:8px; height:8px; border-radius:50%; background:#484f58; flex:none; }
+    .sensor-card.live h3 .dot {
+      background:#3fb950;
+      animation:livepulse 2.2s ease-out infinite;
+    }
+    @keyframes livepulse {
+      0%   { box-shadow:0 0 0 0 rgba(63,185,80,0.45); }
+      70%  { box-shadow:0 0 0 6px rgba(63,185,80,0); }
+      100% { box-shadow:0 0 0 0 rgba(63,185,80,0); }
+    }
+    .sensor-card .meta { color:#545d68; font-size:10px; margin-bottom:9px; letter-spacing:0.2px; }
+    .sensor-card .readings {
+      display:grid; grid-template-columns:1fr 1fr; gap:3px 16px;
+    }
+    .reading {
+      display:flex; justify-content:space-between; align-items:baseline;
+      font-size:12px; padding:3px 0;
+      border-bottom:1px solid rgba(33,38,45,0.55);
+    }
+    .reading .r-label { color:#8b949e; font-size:11px; }
+    .reading .r-val {
+      color:#e6edf3; font-weight:650; font-size:12.5px;
+      font-variant-numeric:tabular-nums;
+    }
+    .r-val.val-on { color:#3fb950; }
+    .r-val.val-off { color:#8b949e; }
+    .r-val.val-warn { color:#d29922; }
+    .r-val.val-crit { color:#f85149; }
+    .chart-wrap {
+      margin-top:10px; padding-top:8px; height:62px; position:relative;
+      border-top:1px dashed #21262d;
+    }
+    .chart-wrap canvas { width:100% !important; height:100% !important; }
+    .ts { color:#545d68; font-size:10px; margin-top:7px; text-align:right; font-variant-numeric:tabular-nums; }
+    .card-alerts { font-size:10px; margin-top:5px; }
+    .card-alert {
+      display:inline-block; margin:2px 5px 0 0; padding:2px 9px; border-radius:999px;
+      background:#21262d; color:#8b949e; font-weight:500; letter-spacing:0.2px;
+    }
+    .card-alert.warn { color:#d29922; border:1px solid #d2992244; background:#d2992211; }
+    .card-alert.crit { color:#f85149; border:1px solid #f8514944; background:#f8514911; }
+    .card-alert.info { color:#58a6ff; border:1px solid #58a6ff44; background:#58a6ff11; }
+
+    /* Tabs accent follows the vertical theme */
+    .tab.active { color:var(--accent, #58a6ff) !important; border-bottom-color:var(--accent, #58a6ff) !important; }
+
+    /* Map panel */
+    .map-container { flex:1; position:relative; background:#0d1117; }
+    .map-container .leaflet-container { width:100%; height:100%; }
+    .marker-icon {
+      display:flex; align-items:center; justify-content:center; font-size:18px;
+      width:34px; height:34px; background:rgba(22,27,34,0.88);
+      border:2px solid #30363d; border-radius:50%;
+      box-shadow:0 2px 8px rgba(0,0,0,0.5);
+    }
+    .marker-icon.live { border-color:#3fb950; }
+    .marker-icon.warn { border-color:#d29922; }
+    .marker-icon.crit { border-color:#f85149; }
+    .leaflet-popup-content-wrapper {
+      background:#161b22 !important; color:#e6edf3 !important;
+      border:1px solid #30363d !important; border-radius:10px !important;
+    }
+    .leaflet-popup-tip { background:#161b22 !important; }
+
+    /* Alerts panel */
+    .alerts-list { padding:18px 20px; overflow-y:auto; flex:1; }
+    .alert-row {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:11px 16px; margin-bottom:8px;
+      background:linear-gradient(180deg, #161b22 0%, #141920 100%);
+      border:1px solid #262d36; border-radius:10px; font-size:13px;
+      transition:border-color 0.15s;
+    }
+    .alert-row.warn { border-color:rgba(210,153,34,0.55); }
+    .alert-row.crit { border-color:rgba(248,81,73,0.6); background:#f851490d; }
+    .alert-row .lvl {
+      font-size:10px; padding:3px 10px; border-radius:999px; text-transform:uppercase;
+      letter-spacing:0.6px; font-weight:700; margin-right:12px; flex:none;
+    }
+    .alert-row .lvl.warn { background:#d2992226; color:#d29922; }
+    .alert-row .lvl.crit { background:#f8514926; color:#f85149; }
+    .alert-row .lvl.info { background:#58a6ff26; color:#58a6ff; }
+    .alert-row .container-name { color:#8b949e; font-size:11px; margin-top:2px; }
+    .alert-row .ts { color:#545d68; font-size:10px; margin-left:auto; padding-left:14px; flex:none; }
+    .alert-empty { color:#545d68; text-align:center; padding:48px; font-size:13px; }
+
+    /* Resource tree */
+    .tree-list { padding:18px 20px; overflow-y:auto; flex:1; font-family:ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size:12.5px; line-height:1.75; }
+    .tree-node { padding:0 0 0 14px; color:#8b949e; border-radius:6px; }
+    .tree-node .ty { color:#58a6ff; font-size:10px; }
+    .tree-node:hover { color:#e6edf3; background:rgba(255,255,255,0.02); }
+
+    /* Time range — segmented control */
+    .time-range {
+      display:flex; gap:2px; align-items:center; margin-left:auto;
+      background:#0d1117; border:1px solid #21262d; border-radius:999px; padding:2px 3px;
+    }
+    .time-range .label { padding:0 6px 0 9px; }
+    .tr-btn {
+      background:transparent; border:none; color:#8b949e;
+      padding:3px 12px; border-radius:999px; cursor:pointer; font-size:11px;
+      transition:color 0.15s, background 0.15s;
+    }
+    .tr-btn:hover { color:#e6edf3; }
+    .tr-btn.active { color:var(--accent, #58a6ff); background:#1c2129; font-weight:600; }
+
+    /* Summary metric overrides */
+    .metric .val-accent { color:var(--accent, #58a6ff); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>
+      <a href="/ui/launcher.html" title="MMT verticals"
+         style="display:inline-flex;align-items:center;text-decoration:none;">
+        <img src="/ui/assets/mmt-logo.png" alt="MMT"
+             style="width:30px;height:30px;margin-right:10px;vertical-align:middle;">
+      </a>
+      <span class="ws-status" id="wsLed"></span>
+      <span id="vEmoji"></span>
+      <span id="vName">Loading...</span>
+      <span class="subtitle" id="vSub"></span>
+    </h1>
+    <div class="user-bar">
+      <a class="back-link" href="/ui/launcher.html">← Verticals</a>
+      <span class="cse-info" id="cseInfo">CSE: id-in</span>
+      <span class="tenant-badge" id="tenantBadge" style="display:none;"></span>
+      <span class="username" id="userDisplay"></span>
+      <button class="btn-logout" id="logoutBtn" style="display:none;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="scene">Live Scene</div>
+    <div class="tab" data-tab="dash">Dashboard</div>
+    <div class="tab" data-tab="map">Map</div>
+    <div class="tab" data-tab="alerts">Alerts <span id="alertCountBadge" style="display:none;color:#f85149;font-weight:700;">0</span></div>
+    <div class="tab" data-tab="tree">Resource Tree</div>
+  </div>
+
+  <!-- Live Scene panel — SVG diorama of the deployment -->
+  <div class="panel active" id="panel-scene">
+    <div class="scene-title-bar">
+      <span class="live-dot"></span>
+      <span class="stitle" id="sceneTitle">Live scene</span>
+      <span id="sceneDesc">Rendered from live sensor data.</span>
+    </div>
+    <div class="scene-viewport" id="sceneViewport">
+      <div class="scene-meta" id="sceneMeta"></div>
+      <div class="scene-legend" id="sceneLegend"></div>
+    </div>
+  </div>
+
+  <!-- Dashboard panel -->
+  <div class="panel" id="panel-dash">
+    <div class="metrics">
+      <div class="metric"><span class="label">Containers:</span> <span class="val val-accent" id="sum-containers">0</span></div>
+      <div class="metric"><span class="label">Live:</span> <span class="val val-on" id="sum-live">0</span></div>
+      <div class="metric"><span class="label">Alerts:</span> <span class="val val-alert" id="sum-alerts">0</span></div>
+      <div class="metric"><span class="label">AE:</span> <span class="val" id="sum-ae">--</span></div>
+      <div class="time-range" id="timeRangeBar">
+        <span class="label" style="font-size:10px;color:#484f58;">Chart:</span>
+        <button class="tr-btn active" data-range="3600">1h</button>
+        <button class="tr-btn" data-range="21600">6h</button>
+        <button class="tr-btn" data-range="86400">24h</button>
+      </div>
+    </div>
+    <div class="sensor-cards" id="sensorCards"></div>
+  </div>
+
+  <!-- Map panel -->
+  <div class="panel" id="panel-map">
+    <div class="map-container">
+      <div id="verticalMap" style="width:100%;height:100%;"></div>
+    </div>
+  </div>
+
+  <!-- Alerts panel -->
+  <div class="panel" id="panel-alerts">
+    <div class="alerts-list" id="alertsList">
+      <div class="alert-empty">No active alerts.</div>
+    </div>
+  </div>
+
+  <!-- Resource tree -->
+  <div class="panel" id="panel-tree">
+    <div class="tree-list" id="treeList">Loading…</div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/onem2m_client.js"></script>
+  <script src="js/ws_client.js"></script>
+  <script src="js/vertical_dashboard.js"></script>
+</body>
+</html>

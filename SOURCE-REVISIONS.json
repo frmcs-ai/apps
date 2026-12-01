@@ -1,0 +1,8 @@
+{
+  ".": "cce622b1228ee30a00e698ad30ffaf760125b758",
+  "third_party/mmt-app-commons": "d0a46a1d4834808b349d37d272dda18cdc28844b",
+  "third_party/mmt-mcx": "3c9fdd8f908a9701535b0f04aeba9b39662adb83",
+  "third_party/mmt-mcx/third_party/mmt-studio-core": "4bed68cd64eac6597ce2f2a1e37af2eab27c17c0",
+  "third_party/mmt-studio-core": "4bed68cd64eac6597ce2f2a1e37af2eab27c17c0",
+  "track-side/infrastructure/onem2m-cse/source": "233646776d62f733f84b405c75b140a6aaf7c27c"
+}

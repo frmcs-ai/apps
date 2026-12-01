@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Platform — MMT IoT oneM2M Gateway</title>
+<meta name="description" content="The MMT IoT platform: a oneM2M CSE, multi-radio Raspberry Pi gateways, PostgreSQL persistence, WebSocket notifications and manifest-driven dashboards." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main>
+  <header class="page-header">
+    <p class="breadcrumb reveal"><a href="index.html">Home</a> / Platform</p>
+    <h1 class="reveal">The full IoT stack,<br><span class="grad">on one standard.</span></h1>
+    <p class="lead reveal">From the radio at the edge to the dashboard in the browser, MMT IoT is built on oneM2M so every layer is interoperable, replaceable and ready to scale. Here is what each layer does.</p>
+  </header>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Common Services Entity</span>
+      <h2>A queryable resource tree, not a pile of payloads</h2>
+      <p>The CSE is a FastAPI + Uvicorn service implementing the oneM2M Common Services Entity. Every reading lands sensor-centric in a hierarchical tree &mdash; <code>/{cse}/{AE}/{container}/data/{cin}</code> &mdash; so discovery, retention and access control are uniform across every domain.</p>
+      <div class="chips">
+        <span class="chip">Hierarchical CRUD</span><span class="chip">la / ol virtual resources</span>
+        <span class="chip">FilterCriteria discovery</span><span class="chip">Atomic transactions</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🌳</div><span class="tagchip">oneM2M CSE</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Field gateways</span>
+      <h2>One gateway per vertical, many radios</h2>
+      <p>Raspberry Pi gateways sit at the edge and bridge whatever the sensors speak &mdash; LoRa over SX1276 SPI, Wi-Fi HaLow over UDP, or plain HTTP in development. They parse, split multi-sensor frames, and retry-forward into the central CSE over an authenticated API key.</p>
+      <div class="chips">
+        <span class="chip">LoRa (SX1276)</span><span class="chip">Wi-Fi HaLow</span>
+        <span class="chip">HTTP / ESP32 Wi-Fi</span><span class="chip">Retry-forward</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">📡</div><span class="tagchip">rpi-gateway</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Persistence</span>
+      <h2>PostgreSQL with JSONB and FIFO retention</h2>
+      <p>Sensor attributes are stored as JSONB with connection pooling and atomic writes. Container-level <code>maxNrOfInstances</code> caps each stream, and automatic FIFO cleanup keeps storage bounded &mdash; no cron jobs, no manual pruning.</p>
+      <div class="chips">
+        <span class="chip">JSONB attributes</span><span class="chip">Connection pooling</span>
+        <span class="chip">mni enforcement</span><span class="chip">Automatic FIFO cleanup</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🗂️</div><span class="tagchip">PostgreSQL</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Real-time</span>
+      <h2>WebSocket subscriptions that survive reconnects</h2>
+      <p>Clients subscribe to containers and receive notifications the moment a new content instance is created. Subscriptions are persisted and tracked, so a dashboard that drops its connection picks straight back up where it left off.</p>
+      <div class="chips">
+        <span class="chip">WebSocket push</span><span class="chip">Persistent subscriptions</span>
+        <span class="chip">Live charts</span><span class="chip">Live SVG scenes</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🔔</div><span class="tagchip">WebSocket Mgr</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Presentation</span>
+      <h2>Dashboards that ship as JSON</h2>
+      <p>A vertical is a manifest: sections, cards, fields, units, chart keys and alert rules. The single manifest-driven dashboard renders all six verticals, complete with animated SVG dioramas &mdash; a farm, a city block, a hospital ward &mdash; driven live by real sensor data. Adding a vertical needs no UI code.</p>
+      <div class="chips">
+        <span class="chip">Manifest-driven</span><span class="chip">Chart.js</span>
+        <span class="chip">Leaflet maps</span><span class="chip">Live SVG dioramas</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">📊</div><span class="tagchip">Web UI</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Access &amp; tenancy</span>
+      <h2>Many fleets, one CSE, cleanly isolated</h2>
+      <p>Users authenticate with JWT; gateways authenticate with API keys; everything is gated by role-based access. Applications self-register as Application Entities at runtime over the HTTP API, so onboarding a new fleet never means a redeploy.</p>
+      <div class="chips">
+        <span class="chip">JWT (PyJWT) + bcrypt</span><span class="chip">Gateway API keys</span>
+        <span class="chip">Role-based access</span><span class="chip">Dynamic AE registration</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🔐</div><span class="tagchip">auth/</span></div>
+  </section>
+
+  <section class="section cta">
+    <div class="cta-card reveal">
+      <h2>See it run end-to-end.</h2>
+      <p>The whole stack &mdash; database, CSE, a gateway per vertical and simulated sensor fleets &mdash; comes up with a single command in Docker. Ask us for a guided walkthrough.</p>
+      <div class="hero-cta"><a href="developers.html" class="btn btn-primary">Read the developer guide</a><a href="contact.html" class="btn btn-ghost">Request a demo</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand"><div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div><p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p><p class="muted">www.mmt-iot.com</p></div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+<script src="js/ui.js"></script>
+</body>
+</html>

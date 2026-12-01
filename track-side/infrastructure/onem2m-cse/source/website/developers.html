@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Developers — MMT IoT</title>
+<meta name="description" content="Build on MMT IoT: Docker quick start, the oneM2M HTTP API, adding a vertical with a manifest, and going live with real ESP32 hardware." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main>
+  <header class="page-header">
+    <p class="breadcrumb reveal"><a href="index.html">Home</a> / Developers</p>
+    <h1 class="reveal">Build on<br><span class="grad">the standard.</span></h1>
+    <p class="lead reveal">Bring the whole stack up in Docker, talk to it with plain <code>curl</code>, add a vertical with a JSON manifest, then swap simulators for real ESP32 hardware &mdash; without touching the application layer.</p>
+  </header>
+
+  <!-- quick start -->
+  <section class="section" id="start" style="padding-top:20px">
+    <div class="section-head reveal">
+      <span class="kicker">Quick start</span>
+      <h2>The whole stack, one command</h2>
+      <p>Database, CSE, a gateway per vertical and the simulated sensor fleets &mdash; all in containers.</p>
+    </div>
+    <div class="codeblock reveal">
+      <div class="cb-head"><span class="cb-dot" style="background:#ff5f57"></span><span class="cb-dot" style="background:#febc2e"></span><span class="cb-dot" style="background:#28c840"></span><span class="cb-title">cmd — Docker workflow</span></div>
+<pre><span class="c"># clone &amp; enter</span>
+git clone https://github.com/Makemytechnology/mmt-iot.git
+<span class="k">cd</span> mmt-iot
+
+<span class="c">:: one-time — builds image, creates DB + admin + API key + vertical AEs</span>
+setup.bat
+
+<span class="c">:: every day — brings everything up and opens the dashboard</span>
+start.bat
+
+<span class="c">:: stops all containers (data is kept)</span>
+stop.bat</pre>
+    </div>
+    <p class="prose reveal" style="margin-top:18px">Then log in at <b style="color:var(--cyan)">http://localhost:8001</b> with <code>admin</code> / <code>admin123</code> and pick a vertical from the launcher. <code>setup.bat</code> is safe to re-run; for a clean slate it offers to reset the database.</p>
+  </section>
+
+  <!-- API -->
+  <section class="section" id="api" style="padding-top:0">
+    <div class="section-head reveal">
+      <span class="kicker">oneM2M HTTP API</span>
+      <h2>Create, read &amp; discover with standard headers</h2>
+      <p>Every primitive is plain HTTP with X-M2M headers and a <code>ty=</code> content-type — examples use the Docker port 8001.</p>
+    </div>
+    <div class="codeblock reveal">
+      <div class="cb-head"><span class="cb-dot" style="background:#ff5f57"></span><span class="cb-dot" style="background:#febc2e"></span><span class="cb-dot" style="background:#28c840"></span><span class="cb-title">bash — oneM2M over curl</span></div>
+<pre><span class="c"># Create an Application Entity (ty=2)</span>
+curl -X POST <span class="u">http://localhost:8001/id-in</span> \
+  -H <span class="s">"X-M2M-Origin: admin"</span> -H <span class="s">"X-M2M-RI: req-001"</span> \
+  -H <span class="s">"Content-Type: application/json; ty=2"</span> \
+  -d <span class="s">'{"rn": "MyApp", "api": "N.example.myapp", "rr": true}'</span>
+
+<span class="c"># Create a Container (ty=3) with a 100-instance cap</span>
+curl -X POST <span class="u">http://localhost:8001/id-in/MyApp</span> \
+  -H <span class="s">"X-M2M-Origin: admin"</span> -H <span class="s">"X-M2M-RI: req-002"</span> \
+  -H <span class="s">"Content-Type: application/json; ty=3"</span> \
+  -d <span class="s">'{"rn": "temperature", "mni": 100}'</span>
+
+<span class="c"># Post a reading as a ContentInstance (ty=4)</span>
+curl -X POST <span class="u">http://localhost:8001/id-in/MyApp/temperature</span> \
+  -H <span class="s">"X-M2M-Origin: admin"</span> -H <span class="s">"X-M2M-RI: req-003"</span> \
+  -H <span class="s">"Content-Type: application/json; ty=4"</span> \
+  -d <span class="s">'{"con": {"value": 28.5, "unit": "celsius"}}'</span>
+
+<span class="c"># Retrieve the latest reading (la = latest, ol = oldest)</span>
+curl <span class="u">http://localhost:8001/id-in/MyApp/temperature/la</span> \
+  -H <span class="s">"X-M2M-Origin: admin"</span> -H <span class="s">"X-M2M-RI: req-004"</span>
+
+<span class="c"># Discover all containers (FilterCriteria)</span>
+curl <span class="s">"http://localhost:8001/id-in?fu=1&amp;ty=3"</span> \
+  -H <span class="s">"X-M2M-Origin: admin"</span> -H <span class="s">"X-M2M-RI: req-005"</span></pre>
+    </div>
+  </section>
+
+  <!-- add a vertical -->
+  <section class="section" style="padding-top:0">
+    <div class="section-head reveal">
+      <span class="kicker">Add a vertical</span>
+      <h2>A manifest and a few sensor files</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div><h3>Drop a manifest</h3><p>Create <code>verticals/&lt;id&gt;/manifest.json</code> describing sections, cards, fields, units, chart keys, alert rules, a map centre and a theme colour.</p></div></div>
+      <div class="step reveal"><div><h3>Write the nodes</h3><p>Add <code>nodes/*.py</code> &mdash; each a ~60-line file on the shared <code>simlib</code> primitives, emitting the JSON shape the real device sends.</p></div></div>
+      <div class="step reveal"><div><h3>Register the AE</h3><p>Run <code>scripts/create_vertical_aes.py</code> (or let the launcher do it) to register the Application Entity on the CSE.</p></div></div>
+      <div class="step reveal"><div><h3>Open the dashboard</h3><p>Browse to <code>/ui/vertical.html?v=&lt;id&gt;</code> &mdash; cards, charts, alerts and the live SVG scene render from the manifest. No UI code.</p></div></div>
+    </div>
+  </section>
+
+  <!-- hardware -->
+  <section class="section" id="hardware" style="padding-top:0">
+    <div class="section-head reveal">
+      <span class="kicker">Go live with hardware</span>
+      <h2>Swap the simulator for a real ESP32</h2>
+      <p>The simulators emit the exact payload the firmware will send, so going live is a flash and a stop &mdash; nothing in the platform changes.</p>
+    </div>
+    <div class="codeblock reveal">
+      <div class="cb-head"><span class="cb-dot" style="background:#ff5f57"></span><span class="cb-dot" style="background:#febc2e"></span><span class="cb-dot" style="background:#28c840"></span><span class="cb-title">http — ESP32 → gateway</span></div>
+<pre><span class="c"># Flash the ESP32 to POST the same JSON to its gateway</span>
+POST <span class="u">http://&lt;gateway-ip&gt;:&lt;gateway-port&gt;/api/v1/node/&lt;node-id&gt;/data</span>
+Header: <span class="k">X-Radio-Type</span>: halow
+
+<span class="c"># …then stop the matching simulator — dashboard keeps working unchanged</span>
+docker compose stop nodes-agri    <span class="c"># or nodes-health</span></pre>
+    </div>
+    <p class="prose reveal" style="margin-top:18px">Two verticals ship built 1:1 from real ESP32 bills of materials &mdash; the <b style="color:var(--text)">agriculture field node</b> and the <b style="color:var(--text)">healthcare patient monitor</b>. See the full sensor lists on the <a href="specs.html" style="color:var(--cyan)">specifications</a> page.</p>
+  </section>
+
+  <!-- native run -->
+  <section class="section" style="padding-top:0">
+    <div class="section-head reveal">
+      <span class="kicker">Without Docker</span>
+      <h2>Native run for development</h2>
+    </div>
+    <div class="codeblock reveal">
+      <div class="cb-head"><span class="cb-dot" style="background:#ff5f57"></span><span class="cb-dot" style="background:#febc2e"></span><span class="cb-dot" style="background:#28c840"></span><span class="cb-title">bash — Python 3.10+, PostgreSQL 14+</span></div>
+<pre>python -m venv .venv
+<span class="k">source</span> .venv/bin/activate        <span class="c"># Windows: .venv\Scripts\activate</span>
+pip install -r requirements.txt
+
+createdb onem2m_cse
+python scripts/init_db.py
+python scripts/create_admin.py    <span class="c"># prints the API key</span>
+
+python run.py                     <span class="c"># CSE on http://localhost:8000</span></pre>
+    </div>
+  </section>
+
+  <section class="section cta">
+    <div class="cta-card reveal">
+      <h2>Want eval access or the design docs?</h2>
+      <p>We share the full design documentation, gateway architecture and manifest schema with teams evaluating MMT IoT.</p>
+      <div class="hero-cta"><a href="contact.html" class="btn btn-primary">Get in touch</a><a href="verticals.html" class="btn btn-ghost">Browse verticals</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand"><div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div><p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p><p class="muted">www.mmt-iot.com</p></div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+<script src="js/ui.js"></script>
+</body>
+</html>

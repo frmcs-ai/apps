@@ -1,0 +1,136 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# ai-side GPU deployment — the sidecars beside the FRMCS application
+# plane, engines on the GPU node pool (cloud: AWS g4dn/g5 node group
+# with the NVIDIA device plugin; trackside: site GPU box; on-board:
+# Jetson via the same manifests, arm64 images).
+#
+# The bridges themselves need NO GPU — only the engine pods do. That
+# separation is the deployment story of design rule 2: kill every AI
+# pod and the conformant estate is untouched.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cctv-analytics
+  namespace: frmcs-ai
+  labels: {app: cctv-analytics, plane: ai-operator}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cctv-analytics}}
+  template:
+    metadata:
+      labels: {app: cctv-analytics, plane: ai-operator}
+    spec:
+      containers:
+        - name: bridge
+          image: ghcr.io/makemytechnology/frmcs-ai/cctv-analytics:latest
+          args: ["-status-addr", ":8301",
+                 "-zones", "/etc/frmcs-ai/zones.json",
+                 "-warn-url", "http://trackside-warning.frmcs-apps:8402/warn",
+                 "-advisory-url", "http://advisory-messaging.frmcs-apps:8403/advisory"]
+          ports: [{containerPort: 8301}]
+          volumeMounts: [{name: zones, mountPath: /etc/frmcs-ai}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8301}}
+        - name: deepstream
+          # engine sidecar container — GPU-scheduled; writes supported
+          # nvmsgconv debug payload files to the shared volume
+          image: nvcr.io/nvidia/deepstream:7.1-triton-multiarch
+          command: ["/bin/sh", "-c"]
+          args: ["mkdir -p /out/nvmsgconv && exec deepstream-app -c /cfg/ds-lc-demo.txt"]
+          resources:
+            limits: {nvidia.com/gpu: 1}
+          volumeMounts:
+            - {name: dsout, mountPath: /out}
+            - {name: dscfg, mountPath: /cfg}
+            - {name: dsmodels, mountPath: /models, readOnly: true}
+        - name: msgconv-jsonl
+          image: ghcr.io/makemytechnology/frmcs-ai/cctv-analytics:latest
+          command: ["python3", "/opt/ai-side/deepstream/payload_collector.py",
+                    "--source-dir", "/out/nvmsgconv",
+                    "--output", "/out/detections.jsonl",
+                    "--follow", "--truncate"]
+          volumeMounts: [{name: dsout, mountPath: /out}]
+        - name: adapter
+          image: ghcr.io/makemytechnology/frmcs-ai/cctv-analytics:latest
+          command: ["python3", "/opt/ai-side/deepstream/adapter.py",
+                    "--source", "/out/detections.jsonl", "--follow",
+                    "--bridge", "http://127.0.0.1:8301"]
+          volumeMounts: [{name: dsout, mountPath: /out}]
+      volumes:
+        - {name: zones, configMap: {name: cctv-zones}}
+        - {name: dsout, emptyDir: {}}
+        - {name: dscfg, configMap: {name: ds-config}}
+        - {name: dsmodels, persistentVolumeClaim: {claimName: deepstream-models}}
+      nodeSelector: {accelerator: nvidia}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voice-ai
+  namespace: frmcs-ai
+  labels: {app: voice-ai, plane: ai-operator}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: voice-ai}}
+  template:
+    metadata:
+      labels: {app: voice-ai, plane: ai-operator}
+    spec:
+      # bridge-only pod: ASR runs in a Riva/NIM service (own chart /
+      # NIM operator); the recorder+adapter posts to this bridge.
+      containers:
+        - name: bridge
+          image: ghcr.io/makemytechnology/frmcs-ai/voice-ai:latest
+          args: ["-status-addr", ":8302",
+                 "-advisory-url", "http://advisory-messaging.frmcs-apps:8403/advisory",
+                 "-advisory-targets", "sip:dispatcher-west@frmcs.example.com"]
+          ports: [{containerPort: 8302}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8302}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wayside-ml
+  namespace: frmcs-ai
+  labels: {app: wayside-ml, plane: ai-operator}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: wayside-ml}}
+  template:
+    metadata:
+      labels: {app: wayside-ml, plane: ai-operator}
+    spec:
+      containers:
+        - name: bridge
+          image: ghcr.io/makemytechnology/frmcs-ai/wayside-ml:latest
+          args: ["-status-addr", ":8303",
+                 "-advisory-url", "http://advisory-messaging.frmcs-apps:8403/advisory",
+                 "-advisory-targets", "sip:depot-maintenance@frmcs.example.com",
+                 "-score-threshold", "0.8"]
+          ports: [{containerPort: 8303}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8303}}
+---
+# The RAPIDS engine runs as a CronJob over the oneM2M history — GPU
+# when the node has one (engine auto-detects), pure fallback when not.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wayside-ml-engine
+  namespace: frmcs-ai
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: point-machine
+              image: nvcr.io/nvidia/rapidsai/base:25.06-cuda12.8-py3.12
+              command: ["python3", "/opt/ai-side/rapids/point_machine.py",
+                        "--csv", "/data/point-machine.csv",
+                        "--engine", "auto",
+                        "--bridge", "http://wayside-ml:8303"]
+              resources:
+                limits: {nvidia.com/gpu: 1}
+          nodeSelector: {accelerator: nvidia}

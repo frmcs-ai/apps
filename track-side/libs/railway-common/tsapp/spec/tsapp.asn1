@@ -1,0 +1,241 @@
+-- UIC FRMCS FFFIS v2.1.0 (FFFIS-7950), Annex B (Normative)
+-- ASN.1 notations of TSapp parameters.
+--
+-- Preserved verbatim from the FFFIS PDF for provenance and potential
+-- future code generation. Go types in ../types.go and ../events.go
+-- mirror these definitions.
+
+-- ─────────────────────────────────────────────────────────────
+-- B.1 Basic Data Types
+-- ─────────────────────────────────────────────────────────────
+
+Uuid ::= UTF8String(PATTERN "[0-9A-F]#8-[0-9A-F]#4-[4][0-9A-F]#3-[89AB][0-9A-F]#3-[0-9A-F]#12")
+
+ApiVersion ::= UTF8String(PATTERN "|v[0-9]#(1,2)\.[0-9]#(1,2)")
+
+DomainName ::= UTF8String(PATTERN "[0-9]#3-[0-9]#(2,3)")
+
+Uri ::= UTF8String(SIZE(3..256))
+
+Ipv4Address ::= UTF8String(PATTERN "(([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])\.)#3([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])")
+
+Ipv6Address ::= UTF8String(PATTERN "((:|(0?|([1-9a-f][0-9a-f]#(0,3))):)((0?|([1-9a-f][0-9a-f]#(0,3))):)#(0,6)(:|(0?|([1-9a-f][0-9a-f]#(0,3))))")
+
+IpAddress ::= CHOICE {
+  v4 Ipv4Address,
+  v6 Ipv6Address
+}
+
+-- ─────────────────────────────────────────────────────────────
+-- B.2 TSapp parameters
+-- ─────────────────────────────────────────────────────────────
+
+AppCategory ::= UTF8String(PATTERN "etcs|ato|vas|tcms|ext\..*")
+
+StaticId ::= UTF8String(SIZE(3..256))
+
+DynamicId ::= Uuid
+
+-- Time value between 0 and 300 seconds
+TimerValue ::= INTEGER(0..300)
+
+ApiVersionList ::= SET OF ApiVersion
+
+CouplingMode ::= ENUMERATED {
+  tight,
+  loose
+}
+
+ErrorCause ::= UTF8String(
+  "ILL_FORMED_REQUEST" |
+  "UNAUTH_UNKNOWN_APP_CATEGORY" |
+  "UNREGISTERED" |
+  "UNAUTHORIZED" |
+  "NOT_FOUND" |
+  "MCX_ENDPOINT_NOT_REACHABLE" |
+  "TERMINATING_APPLICATION_ENDPOINT_NOT_REACHABLE" |
+  "TERMINATING_APPLICATION_NOT_ALLOWED" |
+  "UNKNOWN_SESSION" |
+  "REMOTE_ENDPOINT_DECLINED"
+)
+
+ErrorDetail ::= UTF8String
+
+ErrorUriResource ::= Uri
+
+SessionId ::= Uuid
+
+-- Remote address of an application in the scope of session exchange messages
+RemoteId ::= Uri
+
+SessionStatus ::= ENUMERATED {
+  succeeded,
+  failed,
+  declined
+}
+
+NextHopIPAddress ::= IpAddress
+DestApplicationIPAddress ::= IpAddress
+CommunicationCategory ::= UTF8String
+LocalAppIPAddress ::= IpAddress
+
+SessionOriginator ::= ENUMERATED {
+  localApplication,
+  remoteApplication
+}
+
+TsEventType ::= CHOICE {
+  openSessionFinalAnswerNotif OpenSessionFinalAnswerNotifData,
+  incomingSessionNotif IncomingSessionNotifData,
+  fsdAvlNotif FsdAvlNotifData,
+  sessionClosureNotif SessionClosureNotifData,
+  upcomingDeregistrationNotif UpcomingDeregistrationNotifData
+}
+
+-- 0 if FSD is not available, 1 if FSD is available
+FsdAVL ::= BOOLEAN
+
+Recipient ::= SET {
+  remoteId RemoteId
+}
+
+IncomingSessionAppResponse ::= ENUMERATED {
+  accepted,
+  rejected
+}
+
+ErrorData ::= SET {
+  uriResource ErrorUriResource,
+  cause ErrorCause,
+  detail ErrorDetail
+}
+
+-- ─────────────────────────────────────────────────────────────
+-- B.3 Data structures within TSapp message body text
+-- ─────────────────────────────────────────────────────────────
+
+ApiVersionsData ::= SET {
+  supportedVersionsList ApiVersionList
+}
+
+RegisterData ::= SET {
+  appCategory AppCategory,
+  staticId StaticId,
+  couplingMode CouplingMode DEFAULT loose
+}
+
+RegisteredData ::= SET {
+  dynamicId DynamicId
+}
+
+RegisterErrorData ::= ErrorData
+DeRegisterErrorData ::= ErrorData
+EventStreamErrorData ::= ErrorData
+
+OpenSessionFinalAnswerNotifData ::= CHOICE {
+  success OpenSessionFinalAnswerNotifSuccessData,
+  declined OpenSessionFinalAnswerNotifDeclinedData,
+  failed OpenSessionFinalAnswerNotifFailedData
+}
+
+OpenSessionFinalAnswerNotifSuccessData ::= SET {
+  sessionId SessionId,
+  nextHopIPAddress IpAddress,
+  destApplicationIPAddress IpAddress
+}
+
+OpenSessionFinalAnswerNotifDeclinedData ::= SET {
+  sessionId SessionId,
+  cause ErrorCause,
+  detail ErrorDetail
+}
+
+OpenSessionFinalAnswerNotifFailedData ::= SET {
+  sessionId SessionId,
+  cause ErrorCause,
+  detail ErrorDetail
+}
+
+IncomingSessionNotifData ::= SET {
+  remoteId RemoteId,
+  communicationCategory CommunicationCategory,
+  sessionId SessionId
+}
+
+FsdAvlNotifData ::= SET {
+  fsdAVL FsdAVL
+}
+
+SessionClosureNotifData ::= SET {
+  sessionId SessionId,
+  sessionOriginator SessionOriginator
+}
+
+UpcomingDeregistrationNotifData ::= SET {
+  timeToDeregistration TimerValue
+}
+
+TSSessionOpenData ::= SET {
+  localAppIPAddress IpAddress,
+  communicationCategory CommunicationCategory,
+  recipient Recipient
+}
+
+TSSessionOpenedData ::= SET {
+  sessionId SessionId
+}
+
+TSSessionOpenErrorData ::= ErrorData
+
+SessionStatusData ::= SET {
+  sessionOriginator SessionOriginator,
+  communicationCategory CommunicationCategory,
+  remoteId RemoteId,
+  nextHopIPAddress IpAddress OPTIONAL,
+  destApplicationIPAddress IpAddress OPTIONAL,
+  localAppIPAddress IpAddress OPTIONAL
+} (WITH COMPONENTS {
+  sessionOriginator(localApplication),
+  communicationCategory,
+  remoteId,
+  nextHopIPAddress PRESENT,
+  destApplicationIPAddress PRESENT,
+  localAppIPAddress ABSENT
+} | WITH COMPONENTS {
+  sessionOriginator(remoteApplication),
+  communicationCategory,
+  remoteId,
+  nextHopIPAddress ABSENT,
+  destApplicationIPAddress ABSENT,
+  localAppIPAddress PRESENT
+})
+
+SessionStatusErrorData ::= ErrorData
+
+StatusPerSessionId ::= SET {
+  sessionId SessionId,
+  sessionStatusData SessionStatusData
+}
+
+SessionsListData ::= SET OF StatusPerSessionId
+SessionsListErrorData ::= ErrorData
+
+SessionClosedData ::= SET {
+  sessionOriginator SessionOriginator
+}
+
+SessionCloseErrorData ::= ErrorData
+
+IncomingSessionNotificationResponseData ::= SET {
+  incomingSessionAppResponse IncomingSessionAppResponse,
+  localAppIPAddress IpAddress OPTIONAL
+} (WITH COMPONENTS {
+  incomingSessionAppResponse(accepted),
+  localAppIPAddress PRESENT
+} | WITH COMPONENTS {
+  incomingSessionAppResponse(rejected),
+  localAppIPAddress ABSENT
+})
+
+IncomingSessionNotificationResponseErrorData ::= ErrorData
+KeepAliveErrorData ::= ErrorData

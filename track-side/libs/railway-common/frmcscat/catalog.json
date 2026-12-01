@@ -1,0 +1,90 @@
+{
+  "apps": [
+    {
+      "id": "uic.rec", "name": "Railway Emergency Communication", "owner": "UIC",
+      "class": "voice", "qos": {"fiveQi": 65, "arpPriority": 1, "preemptCap": true, "gbr": true},
+      "mc": "MCPTT", "binding": "3GPP MCX (TS 24.379)", "handler": "vas", "ref": "FRS §10.11"
+    },
+    {
+      "id": "uic.voice", "name": "Operational voice (point-to-point / group)", "owner": "UIC",
+      "class": "voice", "qos": {"fiveQi": 65, "arpPriority": 7, "gbr": true},
+      "mc": "MCPTT", "binding": "3GPP MCX (TS 24.379)", "handler": "vas", "ref": "FRS §10.2"
+    },
+    {
+      "id": "uic.shunting", "name": "Shunting communication", "owner": "UIC",
+      "class": "voice", "qos": {"fiveQi": 65, "arpPriority": 3, "gbr": true},
+      "mc": "MCPTT", "binding": "3GPP MCX (TS 24.379)", "handler": "vas", "ref": "FRS §10.8"
+    },
+    {
+      "id": "uic.safety-device", "name": "Driver safety device (DSD/vigilance)", "owner": "UIC",
+      "class": "voice", "qos": {"fiveQi": 65, "arpPriority": 1, "preemptCap": true, "gbr": true},
+      "mc": "MCPTT", "binding": "3GPP MCX (TS 24.379)", "handler": "vas", "ref": "FRS §5.1"
+    },
+    {
+      "id": "uic.atp-etcs", "name": "Automatic Train Protection (ETCS)", "owner": "UIC",
+      "class": "safety", "qos": {"fiveQi": 82, "arpPriority": 1, "preemptCap": true, "gbr": true},
+      "mc": "MCData", "binding": "ERTMS/ETCS Subset-037 / -098", "safety": "SIL-4",
+      "handler": "atp", "ref": "FRS §11.4"
+    },
+    {
+      "id": "uic.ato", "name": "Automatic Train Operation", "owner": "UIC",
+      "class": "data", "qos": {"fiveQi": 70, "arpPriority": 5, "gbr": false},
+      "mc": "MCData", "binding": "Subset-125/126 (Subset-037-3 transport)",
+      "handler": "ato", "ref": "FRS §11.5"
+    },
+    {
+      "id": "in.kavach", "name": "Kavach — Indian train collision avoidance (ATP)", "owner": "national",
+      "class": "safety", "qos": {"fiveQi": 82, "arpPriority": 1, "preemptCap": true, "gbr": true},
+      "mc": "MCData", "binding": "Kavach (RDSO specification)", "safety": "SIL-4",
+      "handler": "atp", "ref": "RDSO Kavach v4 (national ATP variant)"
+    },
+    {
+      "id": "uic.tcms", "name": "Train Control & Management System telemetry", "owner": "UIC",
+      "class": "telemetry", "qos": {"fiveQi": 70, "arpPriority": 8, "gbr": false},
+      "mc": "MCData", "binding": "IEC 61375 (TRDP)", "handler": "tcms", "ref": "FIS §4.5"
+    },
+    {
+      "id": "uic.cctv", "name": "On-board / wayside CCTV", "owner": "UIC",
+      "class": "video", "qos": {"fiveQi": 67, "arpPriority": 4, "gbr": true},
+      "mc": "MCVideo", "binding": "RTP H.264/H.265 (RFC 6184/7798)", "handler": "cctv", "ref": "FRS §12"
+    },
+    {
+      "id": "uic.advisory-critical", "name": "Critical advisory messaging", "owner": "UIC",
+      "class": "data", "qos": {"fiveQi": 70, "arpPriority": 3, "preemptCap": true},
+      "mc": "MCData", "binding": "FRMCS data (TS_APP)", "handler": "advisory-messaging", "ref": "FRS §11.15"
+    },
+    {
+      "id": "uic.advisory-das", "name": "Driver Advisory System (C-DAS)", "owner": "UIC",
+      "class": "data", "qos": {"fiveQi": 9, "arpPriority": 9},
+      "binding": "FRMCS data (TS_APP)", "handler": "advisory-messaging", "ref": "FRS §11.25"
+    },
+    {
+      "id": "uic.trackside-warning", "name": "Trackside maintenance warning", "owner": "UIC",
+      "class": "data", "qos": {"fiveQi": 70, "arpPriority": 3, "preemptCap": true},
+      "mc": "MCData", "binding": "FRMCS data (TS_APP)", "handler": "trackside-warning", "ref": "FRS §11.7"
+    },
+    {
+      "id": "uic.pis", "name": "Passenger Information System", "owner": "UIC",
+      "class": "data", "qos": {"fiveQi": 9, "arpPriority": 9},
+      "binding": "FRMCS data (TS_APP)", "handler": "pis", "ref": "FRS §11.33"
+    },
+    {
+      "id": "mmt.iot.bogie-health", "name": "Bogie / axle-box condition monitoring", "owner": "operator",
+      "class": "telemetry", "qos": {"fiveQi": 70, "arpPriority": 5, "gbr": false},
+      "mc": "MCData", "binding": "oneM2M (ETSI TS 118 / mmt-iot)", "handler": "frmcs-bridge",
+      "ref": "operator RCM; anomaly → uic.advisory-critical"
+    },
+    {
+      "id": "mmt.iot.track-intrusion", "name": "Track intrusion / obstacle detection", "owner": "operator",
+      "class": "video", "qos": {"fiveQi": 67, "arpPriority": 2, "preemptCap": true, "gbr": true},
+      "mc": "MCVideo", "binding": "oneM2M + rail-vision (Kavach vision)", "handler": "frmcs-bridge",
+      "ref": "operator; severe → uic.rec / in.kavach"
+    },
+    {
+      "id": "mmt.iot.wayside-sensor", "name": "Generic wayside sensor telemetry", "owner": "operator",
+      "class": "telemetry", "qos": {"fiveQi": 9, "arpPriority": 9},
+      "binding": "oneM2M (ETSI TS 118 / mmt-iot)", "handler": "frmcs-bridge",
+      "ref": "hot-box, point-machine, weather, lone-worker beacon"
+    }
+  ]
+}

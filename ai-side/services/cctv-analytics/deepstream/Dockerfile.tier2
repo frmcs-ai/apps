@@ -1,0 +1,40 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+#
+# DeepStream 7.1 carries NVIDIA's FFmpeg build, while Ubuntu's
+# gst-libav plugin is linked to the distribution FFmpeg ABI. Installing
+# gst-libav directly into the DeepStream image lets those two package
+# families overwrite each other. Extract the small compatible library set
+# under /opt/ffmpeg instead. The runner enables that private ABI only for
+# the software-decode fallback; keeping it out of the image-wide library
+# path prevents Ubuntu FFmpeg from shadowing the NVIDIA libraries used by
+# nvv4l2decoder. nvinfer and nvvideoconvert remain NVIDIA GPU elements.
+
+ARG DEEPSTREAM_BASE=nvcr.io/nvidia/deepstream:7.1-triton-multiarch
+
+FROM ubuntu:22.04 AS ffmpeg
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       gstreamer1.0-libav pax-utils \
+    && plugin=/usr/lib/x86_64-linux-gnu/gstreamer-1.0/libgstlibav.so \
+    && test -s "$plugin" \
+    && mkdir -p /opt/ffmpeg \
+    && lddtree -l "$plugin" \
+       | sort -u \
+       | while IFS= read -r library; do \
+           test ! -e "$library" || cp -L --parents "$library" /opt/ffmpeg; \
+         done \
+    && test -s /opt/ffmpeg/usr/lib/x86_64-linux-gnu/gstreamer-1.0/libgstlibav.so
+
+FROM ${DEEPSTREAM_BASE}
+COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
+
+# Fail the build if the isolated software decoder is absent or linked
+# against the wrong ABI. Scope the Ubuntu paths to this one command so they
+# cannot affect the NVIDIA plugins. NVIDIA elements need libcuda.so.1 and
+# are checked immediately after the build by gpu-apps-host.sh inside
+# `docker run --gpus all`; probing them during `docker build` produces false
+# failures because build steps have no GPU device injection.
+RUN GST_PLUGIN_PATH=/opt/ffmpeg/usr/lib/x86_64-linux-gnu/gstreamer-1.0 \
+    LD_LIBRARY_PATH=/opt/ffmpeg/usr/lib/x86_64-linux-gnu:/opt/ffmpeg/lib/x86_64-linux-gnu \
+    gst-inspect-1.0 avdec_h264 >/dev/null \
+    && rm -rf /root/.cache/gstreamer-1.0

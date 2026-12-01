@@ -1,0 +1,78 @@
+{
+  "$schema": "rules-v1",
+  "rules": [
+    {
+      "name": "hot-box-critical",
+      "source": {
+        "container_pattern": "wayside/hotbox/+site/temp",
+        "all_of": [
+          {"path": "con.celsius", "op": "gt", "value": 110}
+        ]
+      },
+      "action": {
+        "service": "advisory-messaging",
+        "endpoint": "/advisory",
+        "body": {
+          "kind": "critical",
+          "text": "Hot axle box detected at {{.match.site}} ({{.con.celsius}} C)",
+          "targets": ["fa:trains-on-section-{{.labels.section}}"]
+        }
+      }
+    },
+    {
+      "name": "lone-worker-mandown",
+      "source": {
+        "container_pattern": "worker-beacons/+worker/status",
+        "all_of": [
+          {"path": "con.event", "op": "eq", "value": "mandown"}
+        ]
+      },
+      "action": {
+        "service": "trackside-warning",
+        "endpoint": "/warn",
+        "body": {
+          "severity": "high",
+          "location": "{{.con.gps}}",
+          "text": "Lone worker {{.match.worker}} - mandown",
+          "targets": ["fa:dispatcher-{{.labels.depot}}"]
+        }
+      }
+    },
+    {
+      "name": "point-machine-fault",
+      "source": {
+        "container_pattern": "wayside/points/+point/status",
+        "any_of": [
+          {"path": "con.fault", "op": "eq", "value": true},
+          {"path": "con.heater_temp_c", "op": "lt", "value": -10}
+        ]
+      },
+      "action": {
+        "service": "advisory-messaging",
+        "endpoint": "/advisory",
+        "body": {
+          "kind": "critical",
+          "text": "Point machine {{.match.point}} fault",
+          "targets": ["fa:trains-approaching-{{.labels.section}}"]
+        }
+      }
+    },
+    {
+      "name": "station-crowding-pis",
+      "source": {
+        "container_pattern": "stations/+station/crowding",
+        "all_of": [
+          {"path": "con.density_per_m2", "op": "ge", "value": 4}
+        ]
+      },
+      "action": {
+        "service": "pis",
+        "endpoint": "/announce",
+        "body": {
+          "text": "Platform crowding at {{.match.station}} - please use all carriages",
+          "targets": ["fa:trains-stopping-{{.match.station}}"]
+        }
+      }
+    }
+  ]
+}

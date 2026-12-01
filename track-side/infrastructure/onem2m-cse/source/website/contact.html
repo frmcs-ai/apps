@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contact — MMT IoT</title>
+<meta name="description" content="Talk to MMT IoT about the oneM2M gateway platform, evaluation access, a new vertical or going live with real hardware." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main>
+  <header class="page-header">
+    <p class="breadcrumb reveal"><a href="index.html">Home</a> / Contact</p>
+    <h1 class="reveal">Let&rsquo;s connect<br><span class="grad">your sensors.</span></h1>
+    <p class="lead reveal">Tell us about your deployment &mdash; the domain, the sensors and the scale. We work with system integrators, OEMs and research teams who need interoperable, standards-based IoT infrastructure.</p>
+  </header>
+
+  <section class="section" style="padding-top:20px">
+    <div class="contact-grid">
+      <form class="form reveal" action="mailto:hello@mmt-iot.com" method="post" enctype="text/plain">
+        <div class="form-row"><label for="name">Name</label><input id="name" name="name" type="text" placeholder="Your name" required /></div>
+        <div class="form-row"><label for="email">Work email</label><input id="email" name="email" type="email" placeholder="you@company.com" required /></div>
+        <div class="form-row"><label for="org">Organisation</label><input id="org" name="organisation" type="text" placeholder="Company / team" /></div>
+        <div class="form-row"><label for="vertical">Domain of interest</label>
+          <select id="vertical" name="vertical">
+            <option>Agriculture</option><option>Railways</option><option>Defense</option>
+            <option>Smart City</option><option>Industrial</option><option>Healthcare</option>
+            <option>Other / new vertical</option>
+          </select>
+        </div>
+        <div class="form-row"><label for="msg">How can we help?</label><textarea id="msg" name="message" placeholder="Tell us about your sensors, gateways and what you're building…" required></textarea></div>
+        <button class="btn btn-primary" type="submit">Send message</button>
+        <p style="font-size:12.5px;color:var(--muted)">Prefer email? Reach us directly at <a href="mailto:hello@mmt-iot.com" style="color:var(--cyan)">hello@mmt-iot.com</a>.</p>
+      </form>
+
+      <aside class="contact-aside reveal">
+        <div class="contact-card"><h4>General</h4><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a></div>
+        <div class="contact-card"><h4>Developers &amp; eval access</h4><a href="mailto:dev@mmt-iot.com">dev@mmt-iot.com</a></div>
+        <div class="contact-card"><h4>Web</h4><a href="https://www.mmt-iot.com">www.mmt-iot.com</a></div>
+        <div class="contact-card"><h4>Parent</h4><a href="https://makemytechnology.com">MakeMyTechnology (MMT)</a></div>
+        <div class="contact-card"><h4>What to expect</h4><p style="color:var(--muted);font-size:14px;font-weight:400">We typically reply within two business days with next steps, documentation and &mdash; for qualified teams &mdash; guided evaluation access to the full stack.</p></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand"><div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div><p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p><p class="muted">www.mmt-iot.com</p></div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+<script src="js/ui.js"></script>
+</body>
+</html>

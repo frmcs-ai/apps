@@ -1,0 +1,69 @@
+{
+  "$schema": "rules-v1",
+  "rules": [
+    {
+      "name": "tms-derailment-critical",
+      "source": {
+        "topic": "tms/derailment/+section",
+        "all_of": [{"path": "severity", "op": "in", "value": ["critical", "high"]}]
+      },
+      "action": {
+        "service": "advisory-messaging",
+        "endpoint": "/advisory",
+        "body": {
+          "kind": "critical",
+          "text": "DERAILMENT reported on section {{.match.section}} ({{.attributes.tms_severity}}): {{.text}}. Stop before the section and await instructions.",
+          "targets": ["fa:trains-on-section-{{.match.section}}"]
+        }
+      }
+    },
+    {
+      "name": "tms-obstruction-warning",
+      "source": {
+        "topic": "tms/+kind/+section",
+        "all_of": [{"path": "kind", "op": "in", "value": ["obstruction", "trespass", "level-crossing"]}]
+      },
+      "action": {
+        "service": "trackside-warning",
+        "endpoint": "/warn",
+        "body": {
+          "severity": "high",
+          "location": "section {{.match.section}} km {{.location.chainage_m}}",
+          "text": "{{.kind}} on section {{.match.section}}: {{.text}}",
+          "targets": ["fa:trains-approaching-{{.match.section}}"]
+        }
+      }
+    },
+    {
+      "name": "railmadad-medical-emergency",
+      "source": {
+        "topic": "railmadad/medical-assistance/-",
+        "all_of": [{"path": "severity", "op": "eq", "value": "critical"}]
+      },
+      "action": {
+        "service": "advisory-messaging",
+        "endpoint": "/advisory",
+        "body": {
+          "kind": "driver",
+          "text": "MEDICAL EMERGENCY on train {{.refs.train}} coach {{.refs.coach}} ({{.source_ref}}): {{.text}}. Medical team requested at {{.location.station}}.",
+          "targets": ["fa:train-{{.refs.train}}", "fa:station-{{.location.station}}"]
+        }
+      }
+    },
+    {
+      "name": "railmadad-security-pis",
+      "source": {
+        "topic": "railmadad/security/-",
+        "any_of": [{"path": "severity", "op": "eq", "value": "critical"}, {"path": "severity", "op": "eq", "value": "high"}]
+      },
+      "action": {
+        "service": "pis",
+        "endpoint": "/announce",
+        "body": {
+          "text": "Security assistance is on its way to coach {{.refs.coach}}. Please remain seated.",
+          "targets": ["fa:train-{{.refs.train}}"]
+        }
+      }
+    }
+  ]
+}

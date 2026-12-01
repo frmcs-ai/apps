@@ -1,0 +1,16 @@
+{
+  "cameras": {
+    "ob-saloon-cam-02": {
+      "location": "IC1204 coach 2 saloon",
+      "armedClasses": ["bag"],
+      "warnTargets": ["sip:crew-ic1204@frmcs.example.com"],
+      "advisoryTargets": []
+    },
+    "ob-door-cam-3A": {
+      "location": "IC1204 coach 3 door A",
+      "armedClasses": ["person"],
+      "warnTargets": ["sip:crew-ic1204@frmcs.example.com"],
+      "advisoryTargets": ["sip:dispatcher-west@frmcs.example.com"]
+    }
+  }
+}

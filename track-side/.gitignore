@@ -1,0 +1,8 @@
+dist/*
+!dist/.gitkeep
+*.log
+*.pcap
+*.pcapng
+go.work.sum
+.vscode/
+.idea/

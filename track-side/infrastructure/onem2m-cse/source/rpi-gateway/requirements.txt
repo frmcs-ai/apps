@@ -1,0 +1,10 @@
+# MMT IoT Gateway — Raspberry Pi dependencies
+
+# HTTP client for CSE communication
+requests>=2.31
+
+# LoRa SPI driver (Raspberry Pi only — install fails on non-RPi)
+spidev>=3.6; sys_platform == "linux"
+RPi.GPIO>=0.7; sys_platform == "linux"
+
+# Optional: Wi-Fi HaLow (uses stdlib socket — no extra deps)

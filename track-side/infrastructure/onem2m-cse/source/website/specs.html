@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Specifications — MMT IoT</title>
+<meta name="description" content="MMT IoT specifications: oneM2M compliance, gateway radios, ports, the resource model, security, configuration and ESP32 hardware bills of materials." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main>
+  <header class="page-header">
+    <p class="breadcrumb reveal"><a href="index.html">Home</a> / Specifications</p>
+    <h1 class="reveal">Specifications</h1>
+    <p class="lead reveal">The technical envelope of the MMT IoT platform &mdash; standards, interfaces, security and the two ESP32 hardware nodes that are wired 1:1 to the simulators.</p>
+  </header>
+
+  <!-- compliance badges -->
+  <section class="section" style="padding:0 0 20px">
+    <div class="badges">
+      <div class="badge reveal"><span class="bd"></span><b>oneM2M</b>&nbsp;Common Services Entity</div>
+      <div class="badge reveal"><span class="bd"></span><b>TS-0009</b>&nbsp;HTTP protocol binding</div>
+      <div class="badge reveal"><span class="bd"></span><b>PostgreSQL</b>&nbsp;JSONB persistence</div>
+      <div class="badge reveal"><span class="bd"></span><b>Docker</b>&nbsp;Compose deployment</div>
+      <div class="badge reveal"><span class="bd"></span><b>WebSocket</b>&nbsp;real-time</div>
+    </div>
+  </section>
+
+  <div class="spec-group reveal">
+    <h3>Standards &amp; protocol</h3>
+    <div class="specs">
+      <div class="spec-row"><span>Standard</span><b>oneM2M Common Services Entity (CSE)</b></div>
+      <div class="spec-row"><span>Protocol binding</span><b>TS-0009 HTTP, with X-M2M-Origin / X-M2M-RI headers</b></div>
+      <div class="spec-row"><span>Resource types</span><b>CSEBase, AE (ty=2), Container (ty=3), ContentInstance (ty=4), Subscription</b></div>
+      <div class="spec-row"><span>Virtual resources</span><b>la (latest) · ol (oldest)</b></div>
+      <div class="spec-row"><span>Discovery</span><b>FilterCriteria — type, label and date filtering (fu=1)</b></div>
+      <div class="spec-row"><span>Resource path</span><b>/{cse}/{AE}/{container}/data/{cin}</b></div>
+    </div>
+  </div>
+
+  <div class="spec-group reveal">
+    <h3>Gateways &amp; radios</h3>
+    <div class="specs">
+      <div class="spec-row"><span>Gateway platform</span><b>Raspberry Pi (rpi-gateway)</b></div>
+      <div class="spec-row"><span>LoRa</span><b>SX1276 over SPI</b></div>
+      <div class="spec-row"><span>Wi-Fi HaLow</span><b>802.11ah over UDP</b></div>
+      <div class="spec-row"><span>Development / ESP32</span><b>Plain HTTP (Wi-Fi)</b></div>
+      <div class="spec-row"><span>Topology</span><b>One gateway per vertical → single central CSE</b></div>
+      <div class="spec-row"><span>Gateway ports</span><b>5680 (agri) · 5681 (rail) · 5682 (defense) · 5683 (city) · 5684 (industrial) · 5685 (health)</b></div>
+      <div class="spec-row"><span>Forwarding</span><b>Parse → split multi-sensor frames → retry-forward</b></div>
+    </div>
+  </div>
+
+  <div class="spec-group reveal">
+    <h3>Core service</h3>
+    <div class="specs">
+      <div class="spec-row"><span>Runtime</span><b>Python 3.10+ — FastAPI + Uvicorn</b></div>
+      <div class="spec-row"><span>Database</span><b>PostgreSQL 14+ — psycopg2, JSONB, connection pooling</b></div>
+      <div class="spec-row"><span>CSE port</span><b>8000 (native) · 8001 (Docker)</b></div>
+      <div class="spec-row"><span>Real-time</span><b>WebSocket subscriptions with persistent tracking</b></div>
+      <div class="spec-row"><span>Retention</span><b>Container maxNrOfInstances + automatic FIFO cleanup</b></div>
+    </div>
+  </div>
+
+  <div class="spec-group reveal">
+    <h3>Security &amp; tenancy</h3>
+    <div class="specs">
+      <div class="spec-row"><span>User auth</span><b>JWT (PyJWT), configurable expiry — default 24h</b></div>
+      <div class="spec-row"><span>Password hashing</span><b>bcrypt</b></div>
+      <div class="spec-row"><span>Gateway auth</span><b>API keys</b></div>
+      <div class="spec-row"><span>Access control</span><b>Role-based, multi-tenant</b></div>
+      <div class="spec-row"><span>AE registration</span><b>Dynamic, at runtime over HTTP API</b></div>
+    </div>
+  </div>
+
+  <div class="spec-group reveal">
+    <h3>ESP32 hardware nodes</h3>
+    <div class="specs">
+      <div class="spec-row"><span>Agriculture — field node</span><b>Capacitive soil moisture · AHT20 (temp/RH) · BH1750 (lux) · DS18B20 (soil temp) · YF-S201 (flow) · float switch · PH-4502C · LiPo + TP4056</b></div>
+      <div class="spec-row"><span>Healthcare — patient monitor</span><b>MAX30102 (HR/SpO₂) · TMP117 (body temp) · AD8232 (ECG) · MPU-6050 (fall) · MQ-135 (air) · active buzzer · 18650 + TP4056 · SSD1306 OLED</b></div>
+      <div class="spec-row"><span>Go-live</span><b>Flash ESP32 to POST the same JSON to its gateway, stop the simulator — dashboard unchanged</b></div>
+    </div>
+  </div>
+
+  <section class="section cta" style="padding-top:90px">
+    <div class="cta-card reveal">
+      <h2>Need a spec sheet for procurement?</h2>
+      <p>We can provide detailed compliance documentation, the gateway design and the manifest schema for evaluation.</p>
+      <div class="hero-cta"><a href="contact.html" class="btn btn-primary">Request documentation</a><a href="developers.html" class="btn btn-ghost">Developer guide</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand"><div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div><p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p><p class="muted">www.mmt-iot.com</p></div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+<script src="js/ui.js"></script>
+</body>
+</html>

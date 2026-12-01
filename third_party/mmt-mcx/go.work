@@ -1,0 +1,18 @@
+// Workspace for developing mmt-mcx standalone. Consumers never see this
+// file: they `use` ../third_party/mmt-mcx and ../third_party/mmt-mcx/mcxsip
+// from their own go.work and pin the SIP stack themselves.
+go 1.21
+
+use (
+	.
+	./mcxsip
+)
+
+// The vendored SIP stack mcxsip depends on (Makemytechnology/mmt-sip,
+// submodule third_party/mmt-studio-core). A replace, not a use, so that
+// the same paths can be pinned differently by a consuming workspace.
+replace (
+	github.com/mmt/mmt-studio-core/libs/fsm => ./third_party/mmt-studio-core/libs/fsm
+	github.com/mmt/mmt-studio-core/libs/sip => ./third_party/mmt-studio-core/libs/sip
+	github.com/mmt/mmt-studio-core/oam => ./third_party/mmt-studio-core/oam
+)

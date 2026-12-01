@@ -1,0 +1,7 @@
+# Static source metadata consumed by Gst-nvmsgconv.  source-id 0 maps to
+# sensor0, so the minimal payload carries sensorId=lc-cam-01 and can be
+# matched to zones.sample.json by the bridge adapter.
+[sensor0]
+enable=1
+type=Camera
+id=lc-cam-01

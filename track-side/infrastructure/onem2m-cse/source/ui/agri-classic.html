@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MMT Smart Agriculture — IoT Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <style>
+    .user-bar {
+      display: flex; align-items: center; gap: 12px; font-size: 12px;
+    }
+    .user-bar .tenant-badge {
+      background: #1f6feb22; border: 1px solid #1f6feb; border-radius: 4px;
+      padding: 2px 8px; color: #58a6ff; font-size: 11px;
+    }
+    .user-bar .username { color: #8b949e; }
+    .btn-logout {
+      background: none; border: 1px solid #30363d; border-radius: 4px;
+      color: #8b949e; padding: 3px 10px; cursor: pointer; font-size: 11px;
+      transition: all 0.2s;
+    }
+    .btn-logout:hover { border-color: #f85149; color: #f85149; }
+
+    /* Sensor card grid */
+    .sensor-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      padding: 16px;
+      flex: 1;
+      overflow-y: auto;
+      align-content: start;
+    }
+    .sensor-card {
+      background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+      padding: 14px 16px; transition: border-color 0.3s;
+    }
+    .sensor-card.active { border-color: #238636; }
+    .sensor-card h3 {
+      margin: 0 0 4px 0; font-size: 14px; color: #58a6ff;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sensor-card h3 .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #484f58;
+      display: inline-block;
+    }
+    .sensor-card h3 .dot.live { background: #3fb950; }
+    .sensor-card .meta {
+      color: #484f58; font-size: 10px; margin-bottom: 8px;
+      display: flex; gap: 10px;
+    }
+    .sensor-card .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; }
+    .sensor-card .reading {
+      display: flex; justify-content: space-between; font-size: 12px;
+      padding: 2px 0;
+    }
+    .sensor-card .reading .r-label { color: #8b949e; }
+    .sensor-card .reading .r-val { color: #e6edf3; font-weight: 600; }
+    .sensor-card .reading .r-val.val-on { color: #3fb950; }
+    .sensor-card .reading .r-val.val-off { color: #f85149; }
+    .sensor-card .ts { color: #484f58; font-size: 10px; margin-top: 6px; text-align: right; }
+
+    /* Mini time-series chart inside sensor card */
+    .chart-wrap { margin-top: 8px; height: 60px; position: relative; }
+    .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+
+    /* Global time range selector */
+    .time-range { display: flex; gap: 4px; align-items: center; margin-left: auto; }
+    .tr-btn {
+      background: #21262d; border: 1px solid #30363d; color: #8b949e;
+      padding: 2px 10px; border-radius: 4px; cursor: pointer; font-size: 11px;
+      transition: all 0.2s;
+    }
+    .tr-btn:hover { border-color: #58a6ff; color: #c9d1d9; }
+    .tr-btn.active { border-color: #58a6ff; color: #58a6ff; background: #58a6ff14; }
+
+    /* Section headers within the sensor grid */
+    .section-label {
+      grid-column: 1 / -1;
+      font-size: 11px; color: #8b949e; text-transform: uppercase;
+      letter-spacing: 1px; padding: 6px 0 2px 0;
+      border-bottom: 1px solid #21262d; margin-bottom: 2px;
+    }
+
+    /* ── Field View ─────────────────────────── */
+    #fieldMap { background: #0d1117; }
+
+    /* Custom map marker icons */
+    .marker-icon {
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      width: 36px; height: 36px; background: rgba(22,27,34,0.85); border: 2px solid #30363d;
+      border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: border-color 0.3s;
+    }
+    .marker-icon.active { border-color: #3fb950; }
+    .marker-icon.drone { border-color: #d29922; animation: pulse-drone 1.5s infinite; }
+    @keyframes pulse-drone {
+      0%, 100% { box-shadow: 0 0 4px #d29922; }
+      50% { box-shadow: 0 0 16px rgba(210,153,34,0.5); }
+    }
+
+    /* Dark-themed leaflet popup */
+    .leaflet-popup-content-wrapper {
+      background: #161b22 !important; color: #e6edf3 !important;
+      border: 1px solid #30363d !important; border-radius: 8px !important;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.6) !important;
+    }
+    .leaflet-popup-tip { background: #161b22 !important; }
+    .leaflet-popup-close-button { color: #8b949e !important; }
+    .popup-title { font-size: 13px; font-weight: 600; color: #58a6ff; margin-bottom: 6px; }
+    .popup-data { font-size: 11px; color: #8b949e; line-height: 1.7; }
+    .popup-data .pv { color: #e6edf3; font-weight: 600; }
+    .popup-data .on { color: #3fb950; font-weight: 600; }
+    .popup-data .off { color: #f85149; font-weight: 600; }
+    .popup-section { margin-top: 4px; padding-top: 4px; border-top: 1px solid #21262d; }
+    .popup-section-title { font-size: 10px; color: #58a6ff; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+
+    /* ── Utils Tab ─────────────────────────── */
+    .utils-nav { display:flex; gap:4px; margin-bottom:20px; border-bottom:1px solid #21262d; padding-bottom:8px; }
+    .utils-nav-btn { background:none; border:1px solid transparent; color:#8b949e;
+      padding:6px 16px; border-radius:4px; cursor:pointer; font-size:13px; transition:all 0.2s; }
+    .utils-nav-btn:hover { color:#e6edf3; border-color:#30363d; }
+    .utils-nav-btn.active { color:#58a6ff; border-color:#58a6ff; background:rgba(88,166,255,0.08); }
+    .util-section { display:none; }
+    .util-section.active { display:block; }
+    .purge-cnt-row { display:flex; align-items:center; gap:12px; padding:10px 14px; background:#161b22;
+      border:1px solid #30363d; border-radius:6px; margin-bottom:6px; font-size:13px; }
+    .purge-cnt-row:hover { border-color:#58a6ff; }
+    .purge-cnt-row input[type="checkbox"] { accent-color:#58a6ff; width:16px; height:16px; }
+    .purge-cnt-row .cnt-name { color:#e6edf3; font-weight:500; flex:1; cursor:pointer; }
+    .purge-cnt-row .cnt-count { color:#8b949e; font-size:12px; }
+    .purge-cnt-row .cnt-size { color:#484f58; font-size:11px; }
+    .overview-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:16px; }
+    .overview-card { background:#161b22; border:1px solid #30363d; border-radius:8px; padding:16px; text-align:center; }
+    .overview-card .ov-count { font-size:28px; font-weight:700; color:#58a6ff; }
+    .overview-card .ov-label { font-size:12px; color:#8b949e; margin-top:4px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>
+      <a href="/ui/launcher.html" title="MMT verticals"
+         style="display:inline-flex;align-items:center;text-decoration:none;">
+        <img src="/ui/assets/mmt-logo.png" alt="MMT"
+             style="width:30px;height:30px;margin-right:10px;vertical-align:middle;">
+      </a>
+      <span class="ws-status" id="wsLed"></span>MMT Smart Agriculture
+    </h1>
+    <div class="user-bar">
+      <div class="cse-info" id="cseInfoBar">CSE-ID: loading...</div>
+      <span class="tenant-badge" id="tenantBadge" style="display:none;"></span>
+      <span class="username" id="userDisplay"></span>
+      <button class="btn-logout" id="logoutBtn" style="display:none;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="agri">Dashboard</div>
+    <div class="tab" data-tab="field">Field View</div>
+    <div class="tab" data-tab="utils">Utils</div>
+    <div class="tab" data-tab="tree">Resource Tree</div>
+  </div>
+
+  <!-- Agriculture Dashboard — sensor-centric live data -->
+  <div class="panel active" id="panel-agri">
+    <!-- Summary metrics bar -->
+    <div class="metrics">
+      <div class="metric"><span class="label">Sensors:</span> <span class="val" id="sum-sensors">0</span></div>
+      <div class="metric"><span class="label">Temp:</span> <span class="val" id="sum-temp">--</span> <span class="label">&deg;C</span></div>
+      <div class="metric"><span class="label">Moisture:</span> <span class="val" id="sum-soil">--</span> <span class="label">%</span></div>
+      <div class="metric"><span class="label">Pump:</span> <span class="val" id="sum-pump">--</span></div>
+      <div class="metric"><span class="label">Drone:</span> <span class="val" id="sum-drone">--</span></div>
+      <div class="time-range" id="timeRangeBar">
+        <span class="label" style="font-size:10px;color:#484f58;">Chart:</span>
+        <button class="tr-btn active" data-range="3600">1h</button>
+        <button class="tr-btn" data-range="21600">6h</button>
+        <button class="tr-btn" data-range="86400">24h</button>
+      </div>
+    </div>
+
+    <!-- Sensor cards organised by category -->
+    <div class="sensor-cards">
+
+      <!-- ── Field Sensors ────────────────────── -->
+      <div class="section-label">Field Sensors</div>
+
+      <div class="sensor-card" id="card-temperature">
+        <h3><span class="dot" id="dot-temperature"></span>Temperature</h3>
+        <div class="meta"><span id="meta-temperature">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Value</span><span class="r-val" id="v-temp">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-temperature"></canvas></div>
+        <div class="ts" id="ts-temperature">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-soil-moisture">
+        <h3><span class="dot" id="dot-soil-moisture"></span>Soil Moisture</h3>
+        <div class="meta"><span id="meta-soil-moisture">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Value</span><span class="r-val" id="v-moisture">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-soil-moisture"></canvas></div>
+        <div class="ts" id="ts-soil-moisture">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-light">
+        <h3><span class="dot" id="dot-light"></span>Light</h3>
+        <div class="meta"><span id="meta-light">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Lux</span><span class="r-val" id="v-light">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-light"></canvas></div>
+        <div class="ts" id="ts-light">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-npk">
+        <h3><span class="dot" id="dot-npk"></span>NPK Nutrients</h3>
+        <div class="meta"><span id="meta-npk">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Nitrogen</span><span class="r-val" id="v-npk-n">--</span></div>
+          <div class="reading"><span class="r-label">Phosphorus</span><span class="r-val" id="v-npk-p">--</span></div>
+          <div class="reading"><span class="r-label">Potassium</span><span class="r-val" id="v-npk-k">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-npk"></canvas></div>
+        <div class="ts" id="ts-npk">--</div>
+      </div>
+
+      <!-- ── Borewell ─────────────────────────── -->
+      <div class="section-label">Borewell</div>
+
+      <div class="sensor-card" id="card-water-level">
+        <h3><span class="dot" id="dot-water-level"></span>Water Level</h3>
+        <div class="meta"><span id="meta-water-level">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Depth</span><span class="r-val" id="v-wl-depth">--</span></div>
+          <div class="reading"><span class="r-label">Percent</span><span class="r-val" id="v-wl-pct">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-water-level"></canvas></div>
+        <div class="ts" id="ts-water-level">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-pump-motor">
+        <h3><span class="dot" id="dot-pump-motor"></span>Pump Motor</h3>
+        <div class="meta"><span id="meta-pump-motor">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">State</span><span class="r-val" id="v-pump-state">--</span></div>
+          <div class="reading"><span class="r-label">Runtime</span><span class="r-val" id="v-pump-hours">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-pump-motor"></canvas></div>
+        <div class="ts" id="ts-pump-motor">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-water-flow">
+        <h3><span class="dot" id="dot-water-flow"></span>Water Flow</h3>
+        <div class="meta"><span id="meta-water-flow">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Rate</span><span class="r-val" id="v-flow-rate">--</span></div>
+          <div class="reading"><span class="r-label">Total</span><span class="r-val" id="v-flow-total">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-water-flow"></canvas></div>
+        <div class="ts" id="ts-water-flow">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-tank-level">
+        <h3><span class="dot" id="dot-tank-level"></span>Tank Level</h3>
+        <div class="meta"><span id="meta-tank-level">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Level</span><span class="r-val" id="v-tank-pct">--</span></div>
+          <div class="reading"><span class="r-label">Litres</span><span class="r-val" id="v-tank-litres">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-tank-level"></canvas></div>
+        <div class="ts" id="ts-tank-level">--</div>
+      </div>
+
+      <!-- ── Drone ────────────────────────────── -->
+      <div class="section-label">Spray Drone</div>
+
+      <div class="sensor-card" id="card-drone-mission">
+        <h3><span class="dot" id="dot-drone-mission"></span>Mission</h3>
+        <div class="meta"><span id="meta-drone-mission">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">State</span><span class="r-val" id="v-dr-state">--</span></div>
+          <div class="reading"><span class="r-label">Progress</span><span class="r-val" id="v-dr-progress">--</span></div>
+          <div class="reading"><span class="r-label">Area</span><span class="r-val" id="v-dr-area">--</span></div>
+          <div class="reading"><span class="r-label">Flight</span><span class="r-val" id="v-dr-time">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-drone-mission"></canvas></div>
+        <div class="ts" id="ts-drone-mission">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-drone-battery">
+        <h3><span class="dot" id="dot-drone-battery"></span>Drone Battery</h3>
+        <div class="meta"><span id="meta-drone-battery">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Percent</span><span class="r-val" id="v-dr-bat">--</span></div>
+          <div class="reading"><span class="r-label">Voltage</span><span class="r-val" id="v-dr-volt">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-drone-battery"></canvas></div>
+        <div class="ts" id="ts-drone-battery">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-drone-spray">
+        <h3><span class="dot" id="dot-drone-spray"></span>Spray System</h3>
+        <div class="meta"><span id="meta-drone-spray">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Tank</span><span class="r-val" id="v-dr-tank">--</span></div>
+          <div class="reading"><span class="r-label">Rate</span><span class="r-val" id="v-dr-spray-rate">--</span></div>
+          <div class="reading"><span class="r-label">Nozzle</span><span class="r-val" id="v-dr-nozzle">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-drone-spray"></canvas></div>
+        <div class="ts" id="ts-drone-spray">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-drone-gps">
+        <h3><span class="dot" id="dot-drone-gps"></span>Drone GPS</h3>
+        <div class="meta"><span id="meta-drone-gps">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Lat</span><span class="r-val" id="v-dr-lat">--</span></div>
+          <div class="reading"><span class="r-label">Lng</span><span class="r-val" id="v-dr-lng">--</span></div>
+          <div class="reading"><span class="r-label">Alt</span><span class="r-val" id="v-dr-alt">--</span></div>
+          <div class="reading"><span class="r-label">Speed</span><span class="r-val" id="v-dr-speed">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-drone-gps"></canvas></div>
+        <div class="ts" id="ts-drone-gps">--</div>
+      </div>
+
+      <!-- ── Camera ───────────────────────────── -->
+      <div class="section-label">Surveillance Camera</div>
+
+      <div class="sensor-card" id="card-motion-detection">
+        <h3><span class="dot" id="dot-motion-detection"></span>Motion Detection</h3>
+        <div class="meta"><span id="meta-motion-detection">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Detected</span><span class="r-val" id="v-cam-motion">--</span></div>
+          <div class="reading"><span class="r-label">Type</span><span class="r-val" id="v-cam-motion-type">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-motion-detection"></canvas></div>
+        <div class="ts" id="ts-motion-detection">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-camera-power">
+        <h3><span class="dot" id="dot-camera-power"></span>Camera Power</h3>
+        <div class="meta"><span id="meta-camera-power">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Battery</span><span class="r-val" id="v-cam-bat">--</span></div>
+          <div class="reading"><span class="r-label">Solar</span><span class="r-val" id="v-cam-solar">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-camera-power"></canvas></div>
+        <div class="ts" id="ts-camera-power">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-camera-network">
+        <h3><span class="dot" id="dot-camera-network"></span>HaLow Network</h3>
+        <div class="meta"><span id="meta-camera-network">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">RSSI</span><span class="r-val" id="v-cam-rssi">--</span></div>
+          <div class="reading"><span class="r-label">Link</span><span class="r-val" id="v-cam-link">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-camera-network"></canvas></div>
+        <div class="ts" id="ts-camera-network">--</div>
+      </div>
+
+      <div class="sensor-card" id="card-camera-status">
+        <h3><span class="dot" id="dot-camera-status"></span>Camera Status</h3>
+        <div class="meta"><span id="meta-camera-status">--</span></div>
+        <div class="readings">
+          <div class="reading"><span class="r-label">Recording</span><span class="r-val" id="v-cam-rec">--</span></div>
+          <div class="reading"><span class="r-label">IR</span><span class="r-val" id="v-cam-ir">--</span></div>
+          <div class="reading"><span class="r-label">Resolution</span><span class="r-val" id="v-cam-res">--</span></div>
+          <div class="reading"><span class="r-label">Uptime</span><span class="r-val" id="v-cam-uptime">--</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-camera-status"></canvas></div>
+        <div class="ts" id="ts-camera-status">--</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Field View Panel — satellite map with live sensor overlays -->
+  <div class="panel" id="panel-field">
+    <div class="metrics" id="field-metrics">
+      <div class="metric"><span class="label">Nodes:</span> <span class="val" id="field-node-count">0</span></div>
+      <div class="metric"><span class="label">Drone:</span> <span class="val" id="field-drone-state">--</span></div>
+      <div class="metric"><span class="label">Pump:</span> <span class="val" id="field-pump-state">--</span></div>
+    </div>
+    <div class="map-container" id="fieldMapContainer">
+      <div id="fieldMap" style="width:100%;height:100%;"></div>
+    </div>
+  </div>
+
+  <!-- Utils Panel — admin / tenant utilities -->
+  <div class="panel" id="panel-utils">
+    <div style="padding:20px;flex:1;overflow-y:auto;">
+      <h2 style="margin-bottom:4px;font-size:18px;">Utilities</h2>
+      <p style="color:#8b949e;margin-bottom:16px;font-size:13px;">
+        Manage sensor data, view system overview, and export data.
+      </p>
+
+      <div class="utils-nav" id="utilsNav">
+        <button class="utils-nav-btn active" data-util="purge">Delete Sensor Data</button>
+        <button class="utils-nav-btn" data-util="overview">System Overview</button>
+        <button class="utils-nav-btn" data-util="export">Export Data</button>
+      </div>
+
+      <!-- Delete Sensor Data -->
+      <div class="util-section active" id="util-purge">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <label style="color:#8b949e;font-size:13px;">Application:</label>
+          <select id="purge-ae-select" style="background:#161b22;border:1px solid #30363d;color:#e6edf3;padding:6px 12px;border-radius:4px;font-size:13px;min-width:200px;">
+            <option value="">-- Select Application --</option>
+          </select>
+          <span id="purge-ae-info" style="color:#484f58;font-size:12px;"></span>
+        </div>
+        <div id="purge-container-list" style="margin-bottom:16px;"></div>
+        <div id="purge-actions" style="display:none;gap:8px;margin-bottom:16px;">
+          <button id="purge-select-all-btn" style="background:#21262d;border:1px solid #30363d;color:#8b949e;padding:6px 14px;border-radius:4px;cursor:pointer;font-size:12px;">Select All</button>
+          <button id="purge-delete-btn" style="background:#da3633;border:none;color:#fff;padding:8px 20px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;margin-left:8px;">Delete Selected Data</button>
+        </div>
+        <div id="purge-result" style="display:none;padding:12px;border-radius:6px;font-size:13px;margin-top:8px;"></div>
+      </div>
+
+      <!-- System Overview -->
+      <div class="util-section" id="util-overview">
+        <div id="overview-loading" style="color:#484f58;font-size:13px;">Loading system overview...</div>
+        <div class="overview-grid" id="overview-grid"></div>
+      </div>
+
+      <!-- Export Data -->
+      <div class="util-section" id="util-export">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+          <label style="color:#8b949e;font-size:13px;">Application:</label>
+          <select id="export-ae-select" style="background:#161b22;border:1px solid #30363d;color:#e6edf3;padding:6px 12px;border-radius:4px;font-size:13px;min-width:200px;">
+            <option value="">-- Select Application --</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+          <label style="color:#8b949e;font-size:13px;">Container:</label>
+          <select id="export-cnt-select" style="background:#161b22;border:1px solid #30363d;color:#e6edf3;padding:6px 12px;border-radius:4px;font-size:13px;min-width:200px;" disabled>
+            <option value="">-- Select Container --</option>
+          </select>
+          <label style="color:#8b949e;font-size:13px;margin-left:8px;">Max records:</label>
+          <input id="export-limit" type="number" value="1000" min="1" max="50000" style="background:#161b22;border:1px solid #30363d;color:#e6edf3;padding:6px 10px;border-radius:4px;font-size:13px;width:80px;">
+          <button id="export-download-btn" style="background:#238636;border:none;color:#fff;padding:8px 20px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:600;" disabled>Download CSV</button>
+        </div>
+        <div id="export-result" style="display:none;padding:12px;border-radius:6px;font-size:13px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resource Tree Panel -->
+  <div class="panel" id="panel-tree">
+    <div style="padding:20px;flex:1;overflow-y:auto;">
+      <h2 style="margin-bottom:12px;font-size:18px;">oneM2M Resource Tree</h2>
+      <p style="color:#8b949e;margin-bottom:16px;font-size:13px;">
+        Browse the CSE resource hierarchy. Click a resource to view its attributes.
+      </p>
+      <div id="resource-tree" style="font-family:monospace;font-size:13px;line-height:1.8;"></div>
+      <div id="resource-detail" style="margin-top:20px;padding:12px;background:#161b22;border:1px solid #30363d;border-radius:6px;display:none;">
+        <pre id="resource-json" style="white-space:pre-wrap;font-size:12px;color:#e6edf3;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/onem2m_client.js"></script>
+  <script src="js/ws_client.js"></script>
+  <script>
+    // --- Auth check ---
+    const token = localStorage.getItem("mmt_token");
+    const username = localStorage.getItem("mmt_username");
+    const tenantName = localStorage.getItem("mmt_tenant_name");
+    const role = localStorage.getItem("mmt_role");
+
+    if (!token) {
+      window.location.href = "/ui/login.html";
+    }
+
+    // Show user info in header
+    if (username) {
+      document.getElementById("userDisplay").textContent = username;
+      document.getElementById("logoutBtn").style.display = "inline-block";
+    }
+    if (tenantName) {
+      const badge = document.getElementById("tenantBadge");
+      badge.textContent = tenantName;
+      badge.style.display = "inline-block";
+    }
+
+    function logout() {
+      localStorage.removeItem("mmt_token");
+      localStorage.removeItem("mmt_username");
+      localStorage.removeItem("mmt_tenant_id");
+      localStorage.removeItem("mmt_tenant_name");
+      localStorage.removeItem("mmt_role");
+      window.location.href = "/ui/login.html";
+    }
+
+    // --- Dynamic CSE discovery ---
+    let cseId = "id-in";
+    // Application AE — sensor containers live under this
+    const appAE = "CSmartAgri";
+
+    // Track live sensors (container name -> last update timestamp)
+    const liveSensors = {};
+
+    // ----------------------------------------------------------------
+    // Chart system — data buffers, extractors, instances
+    // ----------------------------------------------------------------
+    const sensorHistory = {};      // { "temperature": [{x: Date, y: 38.8}, ...] }
+    const CHART_INSTANCES = {};    // { "temperature": Chart instance }
+    let chartRangeSeconds = 3600;  // default 1h
+
+    // Map each sensor to its primary chartable numeric value
+    const chartValueExtractor = {
+      "temperature":      d => d.value,
+      "soil-moisture":    d => d.value,
+      "light":            d => d.value,
+      "npk":              d => d.nitrogen,
+      "water-level":      d => d.depth_m,
+      "pump-motor":       d => d.state === "ON" ? 1 : 0,
+      "water-flow":       d => d.rate_lpm,
+      "tank-level":       d => d.level_pct,
+      "drone-mission":    d => d.progress_pct,
+      "drone-battery":    d => d.percent,
+      "drone-spray":      d => d.tank_percent,
+      "drone-gps":        d => d.altitude_m,
+      "motion-detection": d => d.detected ? 1 : 0,
+      "camera-power":     d => d.battery_pct,
+      "camera-network":   d => d.rssi_dbm,
+      "camera-status":    d => d.recording ? 1 : 0,
+    };
+
+    /** Create a sparkline Chart.js instance for a sensor */
+    function createChart(sensorName) {
+      const canvas = document.getElementById("chart-" + sensorName);
+      if (!canvas) return null;
+      const ctx = canvas.getContext("2d");
+      return new Chart(ctx, {
+        type: "line",
+        data: {
+          datasets: [{
+            data: [],
+            borderColor: "#58a6ff",
+            borderWidth: 1.5,
+            borderDash: [4, 3],
+            pointRadius: 0,
+            fill: false,
+            tension: 0,
+            spanGaps: true,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          layout: { padding: { left: 0, right: 0, top: 2, bottom: 0 } },
+          scales: {
+            x: {
+              type: "time",
+              display: false,
+              time: { unit: "minute" },
+            },
+            y: { display: false }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: true,
+              mode: "nearest",
+              intersect: false,
+              callbacks: {
+                label: ctx => ctx.parsed.y != null ? ctx.parsed.y.toFixed(1) : "",
+              },
+              bodyFont: { size: 10 },
+              displayColors: false,
+            }
+          },
+          interaction: { mode: "nearest", intersect: false },
+        }
+      });
+    }
+
+    /** Initialize all charts */
+    function initCharts(containers) {
+      for (const sc of containers) {
+        sensorHistory[sc] = [];
+        CHART_INSTANCES[sc] = createChart(sc);
+      }
+    }
+
+    /** Push a data point and update the chart */
+    function pushChartPoint(sensorName, ts, data) {
+      const extractor = chartValueExtractor[sensorName];
+      if (!extractor) return;
+      const v = extractor(data);
+      if (v == null || isNaN(v)) return;
+
+      const t = ts ? new Date(ts) : new Date();
+      const tMs = t.getTime();
+      const buf = sensorHistory[sensorName];
+      if (!buf) return;
+
+      // Skip duplicate timestamps
+      if (buf.length > 0 && buf[buf.length - 1].x.getTime() === tMs) return;
+
+      // Insert in sorted order (usually append, but handle out-of-order historical data)
+      if (buf.length === 0 || tMs >= buf[buf.length - 1].x.getTime()) {
+        buf.push({ x: t, y: v });
+      } else {
+        // Binary insert for out-of-order arrival
+        let lo = 0, hi = buf.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (buf[mid].x.getTime() < tMs) lo = mid + 1; else hi = mid;
+        }
+        if (lo < buf.length && buf[lo].x.getTime() === tMs) return; // dup
+        buf.splice(lo, 0, { x: t, y: v });
+      }
+
+      // Prune old points beyond the selected range
+      const cutoff = Date.now() - chartRangeSeconds * 1000 * 1.1;
+      while (buf.length > 0 && buf[0].x.getTime() < cutoff) buf.shift();
+
+      // Update chart
+      const chart = CHART_INSTANCES[sensorName];
+      if (chart) {
+        chart.data.datasets[0].data = buf;
+        chart.options.scales.x.min = Date.now() - chartRangeSeconds * 1000;
+        chart.options.scales.x.max = Date.now();
+        chart.update("none");
+      }
+    }
+
+    /** Time range selector handler */
+    function setupTimeRangeSelector() {
+      const bar = document.getElementById("timeRangeBar");
+      if (!bar) return;
+      bar.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tr-btn");
+        if (!btn) return;
+        chartRangeSeconds = parseInt(btn.dataset.range);
+        // Toggle active class
+        bar.querySelectorAll(".tr-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        // Prune all buffers and refresh charts
+        const cutoff = Date.now() - chartRangeSeconds * 1000 * 1.1;
+        for (const sc in sensorHistory) {
+          const buf = sensorHistory[sc];
+          while (buf.length > 0 && buf[0].x.getTime() < cutoff) buf.shift();
+          const chart = CHART_INSTANCES[sc];
+          if (chart) {
+            chart.data.datasets[0].data = buf;
+            chart.options.scales.x.min = Date.now() - chartRangeSeconds * 1000;
+            chart.options.scales.x.max = Date.now();
+            chart.update("none");
+          }
+        }
+      });
+    }
+
+    // ----------------------------------------------------------------
+    // Field View — Leaflet satellite map with live sensor markers
+    // ----------------------------------------------------------------
+    let fieldMap = null;
+    let fieldLayout = null;            // farm1.json layout data
+    const mapMarkers = {};             // node_id -> L.marker
+    const mapPopupData = {};           // node_id -> { sensorContainer: latestData }
+    let droneTrail = null;             // L.polyline for drone flight path
+    const droneTrailPoints = [];       // [[lat,lng], ...]
+    let pipeLines = [];                // L.polyline[] for pipe network
+    let pumpIsOn = false;
+    let fieldBoundary = null;          // L.polygon
+
+    const NODE_EMOJIS = { soil: "\uD83C\uDF31", borewell: "\uD83D\uDCA7", camera: "\uD83D\uDCF7", drone: "\uD83D\uDE81", pump: "\u2699\uFE0F" };
+
+    function sensorIcon(emoji, extraClass) {
+      return L.divIcon({
+        className: "",
+        html: `<div class="marker-icon ${extraClass || ""}">${emoji}</div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+        popupAnchor: [0, -20],
+      });
+    }
+
+    async function initFieldMap() {
+      if (fieldMap) {
+        // Map already created — just resize
+        setTimeout(() => fieldMap.invalidateSize(), 100);
+        return;
+      }
+
+      try {
+        const resp = await fetch("/layouts/farm1.json");
+        fieldLayout = await resp.json();
+      } catch (e) {
+        console.error("[field] Failed to load farm layout:", e);
+        document.getElementById("fieldMap").innerHTML =
+          '<p style="padding:40px;color:#f85149;">Failed to load farm layout. Is the server running?</p>';
+        return;
+      }
+
+      const center = fieldLayout.map.center;
+      const zoom = fieldLayout.map.zoom || 18;
+
+      fieldMap = L.map("fieldMap", {
+        center: center,
+        zoom: zoom,
+        zoomControl: true,
+        attributionControl: true,
+      });
+
+      // Esri World Imagery satellite tiles (free, no API key)
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 20,
+      }).addTo(fieldMap);
+
+      // Field boundary polygon
+      if (fieldLayout.field_boundary && fieldLayout.field_boundary.length >= 3) {
+        fieldBoundary = L.polygon(fieldLayout.field_boundary, {
+          color: "#3fb950",
+          weight: 2,
+          opacity: 0.5,
+          fillColor: "#3fb950",
+          fillOpacity: 0.06,
+          dashArray: "8 4",
+        }).addTo(fieldMap);
+      }
+
+      // Pipe network
+      if (fieldLayout.pipes) {
+        for (const pipe of fieldLayout.pipes) {
+          const pl = L.polyline(pipe.path, {
+            color: "#58a6ff",
+            weight: 3,
+            opacity: 0.6,
+            dashArray: "10 6",
+            className: "pipe-line",
+          }).addTo(fieldMap);
+          pipeLines.push(pl);
+        }
+      }
+
+      // Drone flight trail (empty initially)
+      droneTrail = L.polyline([], {
+        color: "#d29922",
+        weight: 2,
+        opacity: 0.7,
+        dashArray: "4 4",
+      }).addTo(fieldMap);
+
+      // Node markers
+      for (const node of fieldLayout.nodes) {
+        const emoji = NODE_EMOJIS[node.type] || "\uD83D\uDCCD";
+        const extraCls = node.type === "drone" ? "drone" : "";
+        const marker = L.marker([node.lat, node.lng], {
+          icon: sensorIcon(emoji, extraCls),
+        }).addTo(fieldMap);
+
+        mapMarkers[node.node_id] = marker;
+        mapPopupData[node.node_id] = {};
+
+        marker.bindPopup(buildPopupHTML(node.node_id, node.type), {
+          maxWidth: 260,
+          minWidth: 200,
+        });
+      }
+
+      // Asset markers (pump, etc.)
+      if (fieldLayout.assets) {
+        for (const asset of fieldLayout.assets) {
+          const emoji = NODE_EMOJIS[asset.type] || "\u2699\uFE0F";
+          const marker = L.marker([asset.lat, asset.lng], {
+            icon: sensorIcon(emoji, ""),
+          }).addTo(fieldMap);
+          mapMarkers[asset.asset_id] = marker;
+          mapPopupData[asset.asset_id] = {};
+          marker.bindPopup(`<div class="popup-title">${emoji} ${asset.asset_id}</div><div class="popup-data">Type: ${asset.type}</div>`, {
+            maxWidth: 220,
+          });
+        }
+      }
+
+      // Update node count
+      document.getElementById("field-node-count").textContent = fieldLayout.nodes.length;
+
+      setTimeout(() => fieldMap.invalidateSize(), 200);
+    }
+
+    /** Build popup HTML for a node showing its latest sensor readings */
+    function buildPopupHTML(nodeId, nodeType) {
+      const emoji = NODE_EMOJIS[nodeType] || "\uD83D\uDCCD";
+      let html = `<div class="popup-title">${emoji} ${nodeId}</div>`;
+      html += `<div class="popup-data">`;
+
+      const data = mapPopupData[nodeId];
+      if (!data || Object.keys(data).length === 0) {
+        html += `<em style="color:#484f58;">Waiting for data...</em>`;
+      } else {
+        // Group sensors by container
+        for (const [sc, d] of Object.entries(data)) {
+          html += `<div class="popup-section">`;
+          html += `<div class="popup-section-title">${sc}</div>`;
+          html += formatSensorPopup(sc, d);
+          html += `</div>`;
+        }
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    /** Format sensor data for popup based on container type */
+    function formatSensorPopup(sc, d) {
+      if (!d) return "";
+      const lines = [];
+      switch (sc) {
+        case "temperature":
+          lines.push(`Temp: <span class="pv">${val(d.value, 1)}${d.unit || "\u00b0C"}</span>`);
+          break;
+        case "soil-moisture":
+          lines.push(`Moisture: <span class="pv">${val(d.value, 1)}%</span>`);
+          break;
+        case "light":
+          lines.push(`Light: <span class="pv">${val(d.value, 0)} lux</span>`);
+          break;
+        case "npk":
+          lines.push(`N: <span class="pv">${val(d.nitrogen, 1)}</span> P: <span class="pv">${val(d.phosphorus, 1)}</span> K: <span class="pv">${val(d.potassium, 1)}</span>`);
+          break;
+        case "water-level":
+          lines.push(`Depth: <span class="pv">${val(d.depth_m, 2)} m</span> (${val(d.percent, 0)}%)`);
+          break;
+        case "pump-motor":
+          const pOn = d.state === "ON";
+          lines.push(`State: <span class="${pOn ? "on" : "off"}">${d.state || "--"}</span>`);
+          lines.push(`Runtime: <span class="pv">${val(d.runtime_hours, 1)} h</span>`);
+          break;
+        case "water-flow":
+          lines.push(`Flow: <span class="pv">${val(d.rate_lpm, 1)} L/min</span>`);
+          lines.push(`Total: <span class="pv">${val(d.total_liters, 0)} L</span>`);
+          break;
+        case "tank-level":
+          lines.push(`Level: <span class="pv">${val(d.level_pct, 1)}%</span> (${val(d.estimated_liters, 0)} L)`);
+          break;
+        case "drone-gps":
+          lines.push(`Lat: <span class="pv">${val(d.latitude, 6)}</span> Lng: <span class="pv">${val(d.longitude, 6)}</span>`);
+          lines.push(`Alt: <span class="pv">${val(d.altitude_m, 1)} m</span> Speed: <span class="pv">${val(d.speed_ms, 1)} m/s</span>`);
+          break;
+        case "drone-battery":
+          lines.push(`Battery: <span class="pv">${val(d.percent, 0)}%</span> (${val(d.voltage, 1)} V)`);
+          break;
+        case "drone-spray":
+          lines.push(`Tank: <span class="pv">${val(d.tank_percent, 0)}%</span> Rate: <span class="pv">${val(d.spray_rate_lpm, 1)} L/min</span>`);
+          lines.push(`Nozzle: <span class="${d.nozzle_active ? "on" : "off"}">${d.nozzle_active ? "ACTIVE" : "OFF"}</span>`);
+          break;
+        case "drone-mission":
+          lines.push(`Mission: <span class="pv">${d.state || "--"}</span> (${val(d.progress_pct, 0)}%)`);
+          lines.push(`Area: <span class="pv">${val(d.area_covered_sqm, 0)} m\u00b2</span>`);
+          break;
+        case "motion-detection":
+          lines.push(`Motion: <span class="${d.detected ? "on" : "off"}">${d.detected ? "DETECTED" : "none"}</span>`);
+          if (d.type) lines.push(`Type: <span class="pv">${d.type}</span>`);
+          break;
+        case "camera-power":
+          lines.push(`Battery: <span class="pv">${val(d.battery_pct, 0)}%</span>`);
+          lines.push(`Solar: <span class="${d.solar_generating ? "on" : "off"}">${d.solar_generating ? "Charging" : "No sun"}</span>`);
+          break;
+        case "camera-network":
+          lines.push(`RSSI: <span class="pv">${val(d.rssi_dbm, 0)} dBm</span>`);
+          break;
+        case "camera-status":
+          lines.push(`Recording: <span class="${d.recording ? "on" : "off"}">${d.recording ? "YES" : "NO"}</span>`);
+          lines.push(`IR: <span class="pv">${d.ir_active ? "ON" : "OFF"}</span>`);
+          break;
+        default:
+          // Generic: show all keys
+          for (const [k, v] of Object.entries(d)) {
+            lines.push(`${k}: <span class="pv">${v}</span>`);
+          }
+      }
+      return lines.join("<br>");
+    }
+
+    /** Update map markers when new sensor data arrives */
+    function updateMapSensor(sensorContainer, data, ts) {
+      if (!fieldLayout || !fieldLayout.sensor_to_node) return;
+
+      const nodeId = fieldLayout.sensor_to_node[sensorContainer];
+      if (!nodeId) return;
+
+      // Store latest data for popup
+      if (!mapPopupData[nodeId]) mapPopupData[nodeId] = {};
+      mapPopupData[nodeId][sensorContainer] = data;
+
+      const marker = mapMarkers[nodeId];
+      if (!marker) return;
+
+      // Mark as active (green border)
+      const iconEl = marker.getElement();
+      if (iconEl) {
+        const inner = iconEl.querySelector(".marker-icon");
+        if (inner && !inner.classList.contains("drone")) inner.classList.add("active");
+      }
+
+      // Update popup content if it's open
+      if (marker.isPopupOpen()) {
+        const node = fieldLayout.nodes.find(n => n.node_id === nodeId);
+        const nType = node ? node.type : "unknown";
+        marker.setPopupContent(buildPopupHTML(nodeId, nType));
+      }
+
+      // ── Special handling ──
+
+      // Drone GPS: move marker + update trail
+      if (sensorContainer === "drone-gps" && data.latitude && data.longitude) {
+        const newPos = [data.latitude, data.longitude];
+        marker.setLatLng(newPos);
+
+        // Append to trail (cap at 500 points)
+        droneTrailPoints.push(newPos);
+        if (droneTrailPoints.length > 500) droneTrailPoints.shift();
+        if (droneTrail) droneTrail.setLatLngs(droneTrailPoints);
+      }
+
+      // Drone mission: update drone icon styling based on state
+      if (sensorContainer === "drone-mission" && data.state) {
+        const iconEl2 = marker.getElement();
+        if (iconEl2) {
+          const inner = iconEl2.querySelector(".marker-icon");
+          if (inner) {
+            inner.classList.add("drone");
+            // Color-code by mission state
+            if (data.state === "SPRAYING") {
+              inner.style.borderColor = "#3fb950";
+            } else if (data.state === "RTL" || data.state === "LANDING") {
+              inner.style.borderColor = "#f85149";
+            } else {
+              inner.style.borderColor = "#d29922";
+            }
+          }
+        }
+      }
+
+      // Pump motor: toggle pipe flow animation
+      if (sensorContainer === "pump-motor") {
+        const isOn = data.state === "ON";
+        if (isOn !== pumpIsOn) {
+          pumpIsOn = isOn;
+          for (const pl of pipeLines) {
+            const el = pl.getElement();
+            if (el) {
+              if (isOn) {
+                el.classList.add("pipe-flow");
+                el.style.stroke = "#3fb950";
+                el.style.opacity = "0.9";
+              } else {
+                el.classList.remove("pipe-flow");
+                el.style.stroke = "#58a6ff";
+                el.style.opacity = "0.6";
+              }
+            }
+          }
+        }
+        // Update field metrics
+        const fpEl = document.getElementById("field-pump-state");
+        if (fpEl) {
+          fpEl.textContent = data.state || "--";
+          fpEl.className = "val " + (isOn ? "val-on" : "val-off");
+        }
+      }
+
+      // Drone mission state for field metrics
+      if (sensorContainer === "drone-mission") {
+        const fdEl = document.getElementById("field-drone-state");
+        if (fdEl) fdEl.textContent = data.state || "--";
+      }
+    }
+
+    // All sensor container names we know about (matches forwarder.py map)
+    const SENSOR_CONTAINERS = [
+      "temperature", "soil-moisture", "light", "npk",
+      "water-level", "pump-motor", "water-flow", "tank-level",
+      "drone-gps", "drone-battery", "drone-spray", "drone-mission",
+      "camera-status", "camera-environment", "camera-capture",
+      "motion-detection", "camera-power", "camera-network",
+    ];
+
+    async function bootstrap() {
+      try {
+        const info = await fetch("/").then(r => r.json());
+        cseId = (info.csi || "/id-in").replace(/^\//, "");
+        document.getElementById("cseInfoBar").textContent =
+          `CSE: /${cseId} \u00b7 App: ${appAE}`;
+      } catch (e) {
+        console.warn("[ui] Could not fetch CSE info, using defaults", e);
+      }
+
+      // --- Init clients (with auth token) ---
+      const api = new OneM2MClient("CAdmin");
+      if (token) {
+        api.setToken(token);
+      }
+
+      const wsUrl = (location.protocol === "https:" ? "wss://" : "ws://")
+                   + location.host + "/ws"
+                   + (token ? "?token=" + encodeURIComponent(token) : "");
+      const ws = new WSClient(wsUrl);
+
+      ws.onStatusChange = (connected) => {
+        const led = document.getElementById("wsLed");
+        if (connected) led.classList.add("connected");
+        else led.classList.remove("connected");
+      };
+
+      // --- Tab switching ---
+      const tabs = document.querySelectorAll(".tab");
+      const panels = document.querySelectorAll(".panel");
+
+      tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          tabs.forEach(t => t.classList.remove("active"));
+          panels.forEach(p => p.classList.remove("active"));
+          tab.classList.add("active");
+          document.getElementById("panel-" + tab.dataset.tab).classList.add("active");
+
+          if (tab.dataset.tab === "tree") {
+            loadResourceTree(api);
+          }
+          if (tab.dataset.tab === "field") {
+            initFieldMap();
+          }
+          if (tab.dataset.tab === "utils") {
+            initUtils();
+          }
+        });
+      });
+
+      // Initialize charts and time range selector
+      initCharts(SENSOR_CONTAINERS);
+      setupTimeRangeSelector();
+
+      // Connect WebSocket
+      ws.connect();
+
+      // Listen for ALL data under the application AE
+      ws.on(appAE, (rep, op) => onSensorData(rep));
+
+      // Subscribe to sensor data containers
+      setTimeout(async () => {
+        try {
+          // Dynamic discovery — find all /data containers under the AE
+          const cntResult = await api.retrieve(`/${cseId}/${appAE}`, { fu: "1", ty: "3", lim: "100" });
+          const cntPaths = (cntResult.data && cntResult.data["m2m:uril"]) || [];
+          for (const p of cntPaths) {
+            if (p.endsWith("/data")) {
+              ws.subscribe(p, [1]);
+              console.log("[ui] subscribed:", p);
+            }
+          }
+        } catch (e) {
+          console.warn("[ui] Dynamic subscription failed, using fallback", e);
+          // Fallback: subscribe to all known sensor containers
+          for (const sc of SENSOR_CONTAINERS) {
+            ws.subscribe(`/${cseId}/${appAE}/${sc}/data`, [1]);
+          }
+        }
+      }, 1000);
+
+      // Also poll latest CIN for each sensor on load
+      setTimeout(() => pollLatest(api), 2000);
+    }
+
+    // ----------------------------------------------------------------
+    // Poll historical CINs for each sensor (initial load + chart seeding)
+    // ----------------------------------------------------------------
+    async function pollLatest(api) {
+      for (const sc of SENSOR_CONTAINERS) {
+        try {
+          // Fetch up to 100 recent CINs to seed chart history
+          const r = await api.retrieve(`/${cseId}/${appAE}/${sc}/data`, { fu: "1", ty: "4", lim: "100" });
+          const uris = (r.data && r.data["m2m:uril"]) || [];
+          if (uris.length === 0) continue;
+
+          // Fetch all CINs (oldest first for correct chart ordering)
+          for (const uri of uris) {
+            try {
+              const cinR = await api.retrieve(uri);
+              if (cinR.rsc === 2000 && cinR.data.con) {
+                const cin = cinR.data.con;
+                const data = cin.data || cin;
+                const ts = cin.ts;
+                // Push to chart buffer (without triggering full card update for historical)
+                pushChartPoint(sc, ts, data);
+              }
+            } catch (e2) { /* skip individual CIN errors */ }
+          }
+
+          // Update card with the latest CIN value
+          try {
+            const latestR = await api.retrieve(uris[uris.length - 1]);
+            if (latestR.rsc === 2000 && latestR.data.con) {
+              processSensorCIN(sc, latestR.data.con);
+            }
+          } catch (e2) { /* skip */ }
+        } catch (e) { /* sensor may not have data yet */ }
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // WebSocket data handler — route to sensor card
+    // ----------------------------------------------------------------
+    function onSensorData(rep) {
+      const path = rep.path || "";
+      const con = rep.con;
+      if (!con) return;
+
+      // Extract sensor container from path: /{cse}/{appAE}/{sensor_container}/data
+      const parts = path.split("/");
+      const aeIdx = parts.indexOf(appAE);
+      if (aeIdx < 0 || aeIdx + 1 >= parts.length) return;
+      const sensorContainer = parts[aeIdx + 1];
+
+      processSensorCIN(sensorContainer, con);
+    }
+
+    // ----------------------------------------------------------------
+    // Process a sensor CIN and update the UI
+    // ----------------------------------------------------------------
+    function processSensorCIN(sensorContainer, cin) {
+      // CIN format: { sensor, data, node_id, node_type, gateway, ts, radio?, rssi? }
+      const data = cin.data || cin;  // handle both wrapped and raw
+      const nodeId = cin.node_id || "?";
+      const gateway = cin.gateway || "?";
+      const ts = cin.ts;
+
+      // Mark sensor as live
+      liveSensors[sensorContainer] = Date.now();
+      const dot = document.getElementById("dot-" + sensorContainer);
+      if (dot) dot.classList.add("live");
+      const card = document.getElementById("card-" + sensorContainer);
+      if (card) card.classList.add("active");
+
+      // Update meta line (node + gateway)
+      const metaEl = document.getElementById("meta-" + sensorContainer);
+      if (metaEl) metaEl.textContent = `${nodeId} via ${gateway}`;
+
+      // Update timestamp
+      const tsEl = document.getElementById("ts-" + sensorContainer);
+      if (tsEl && ts) {
+        tsEl.textContent = new Date(ts).toLocaleTimeString();
+      }
+
+      // Route to sensor-specific updater
+      const handler = sensorUpdaters[sensorContainer];
+      if (handler) handler(data);
+
+      // Push to chart
+      pushChartPoint(sensorContainer, ts, data);
+
+      // Update field map if active
+      if (fieldMap && fieldLayout) {
+        updateMapSensor(sensorContainer, data, ts);
+      }
+
+      updateSummary();
+    }
+
+    // ----------------------------------------------------------------
+    // Helpers
+    // ----------------------------------------------------------------
+    function val(v, decimals) {
+      if (v == null) return "--";
+      return typeof v === "number" ? v.toFixed(decimals || 1) : v;
+    }
+
+    // ----------------------------------------------------------------
+    // Sensor-specific UI updaters
+    // ----------------------------------------------------------------
+    const sensorUpdaters = {
+
+      // -- Field Sensors --
+      "temperature": (d) => {
+        document.getElementById("v-temp").textContent = val(d.value, 1) + (d.unit || "");
+        document.getElementById("sum-temp").textContent = val(d.value, 1);
+      },
+      "soil-moisture": (d) => {
+        document.getElementById("v-moisture").textContent = val(d.value, 1) + "%";
+        document.getElementById("sum-soil").textContent = val(d.value, 1);
+      },
+      "light": (d) => {
+        document.getElementById("v-light").textContent = val(d.value, 0) + " lux";
+      },
+      "npk": (d) => {
+        document.getElementById("v-npk-n").textContent = val(d.nitrogen, 1);
+        document.getElementById("v-npk-p").textContent = val(d.phosphorus, 1);
+        document.getElementById("v-npk-k").textContent = val(d.potassium, 1);
+      },
+
+      // -- Borewell --
+      "water-level": (d) => {
+        document.getElementById("v-wl-depth").textContent = val(d.depth_m, 2) + " m";
+        document.getElementById("v-wl-pct").textContent = val(d.percent, 1) + "%";
+      },
+      "pump-motor": (d) => {
+        const on = d.state === "ON";
+        const el = document.getElementById("v-pump-state");
+        el.textContent = d.state || "--";
+        el.className = "r-val " + (on ? "val-on" : "val-off");
+        document.getElementById("v-pump-hours").textContent = val(d.runtime_hours, 1) + " h";
+        // Summary
+        const sumEl = document.getElementById("sum-pump");
+        sumEl.textContent = d.state || "--";
+        sumEl.className = "val " + (on ? "val-on" : "val-off");
+      },
+      "water-flow": (d) => {
+        document.getElementById("v-flow-rate").textContent = val(d.rate_lpm, 1) + " L/min";
+        document.getElementById("v-flow-total").textContent = val(d.total_liters, 0) + " L";
+      },
+      "tank-level": (d) => {
+        document.getElementById("v-tank-pct").textContent = val(d.level_pct, 1) + "%";
+        document.getElementById("v-tank-litres").textContent = val(d.estimated_liters, 0) + " L";
+      },
+
+      // -- Drone --
+      "drone-mission": (d) => {
+        document.getElementById("v-dr-state").textContent = d.state || "--";
+        document.getElementById("v-dr-progress").textContent = val(d.progress_pct, 0) + "%";
+        document.getElementById("v-dr-area").textContent = val(d.area_covered_sqm, 0) + " m\u00b2";
+        document.getElementById("v-dr-time").textContent = val(d.flight_time_s, 0) + " s";
+        document.getElementById("sum-drone").textContent = d.state || "--";
+      },
+      "drone-battery": (d) => {
+        document.getElementById("v-dr-bat").textContent = val(d.percent, 0) + "%";
+        document.getElementById("v-dr-volt").textContent = val(d.voltage, 2) + " V";
+      },
+      "drone-spray": (d) => {
+        document.getElementById("v-dr-tank").textContent = val(d.tank_percent, 0) + "%";
+        document.getElementById("v-dr-spray-rate").textContent = val(d.spray_rate_lpm, 1) + " L/min";
+        const nzEl = document.getElementById("v-dr-nozzle");
+        nzEl.textContent = d.nozzle_active ? "ACTIVE" : "OFF";
+        nzEl.className = "r-val " + (d.nozzle_active ? "val-on" : "val-off");
+      },
+      "drone-gps": (d) => {
+        document.getElementById("v-dr-lat").textContent = val(d.latitude, 6);
+        document.getElementById("v-dr-lng").textContent = val(d.longitude, 6);
+        document.getElementById("v-dr-alt").textContent = val(d.altitude_m, 1) + " m";
+        document.getElementById("v-dr-speed").textContent = val(d.speed_ms, 1) + " m/s";
+      },
+
+      // -- Camera --
+      "motion-detection": (d) => {
+        const detected = d.detected;
+        const el = document.getElementById("v-cam-motion");
+        el.textContent = detected ? "YES" : "none";
+        el.className = "r-val " + (detected ? "val-on" : "");
+        document.getElementById("v-cam-motion-type").textContent = d.type || "--";
+      },
+      "camera-power": (d) => {
+        document.getElementById("v-cam-bat").textContent = val(d.battery_pct, 0) + "%";
+        document.getElementById("v-cam-solar").textContent = d.solar_generating ? "Charging" : "No sun";
+      },
+      "camera-network": (d) => {
+        document.getElementById("v-cam-rssi").textContent = val(d.rssi_dbm, 0) + " dBm";
+        document.getElementById("v-cam-link").textContent = val(d.link_rate_kbps, 0) + " kbps";
+      },
+      "camera-status": (d) => {
+        const recEl = document.getElementById("v-cam-rec");
+        recEl.textContent = d.recording ? "YES" : "NO";
+        recEl.className = "r-val " + (d.recording ? "val-on" : "val-off");
+        document.getElementById("v-cam-ir").textContent = d.ir_active ? "ON" : "OFF";
+        document.getElementById("v-cam-res").textContent = d.resolution || "--";
+        document.getElementById("v-cam-uptime").textContent = val(d.uptime_hours, 1) + " h";
+      },
+    };
+
+    function updateSummary() {
+      const count = Object.keys(liveSensors).length;
+      document.getElementById("sum-sensors").textContent = count;
+    }
+
+    // ----------------------------------------------------------------
+    // Resource Tree browser
+    // ----------------------------------------------------------------
+    async function loadResourceTree(api) {
+      const treeEl = document.getElementById("resource-tree");
+      treeEl.innerHTML = "Loading...";
+      try {
+        const r = await api.retrieve(`/${cseId}`);
+        if (r.rsc === 2000) {
+          treeEl.innerHTML = "";
+          await renderTreeNode(treeEl, `/${cseId}`, r.data, 0, api);
+        }
+      } catch (e) {
+        treeEl.innerHTML = "Error loading tree";
+      }
+    }
+
+    async function renderTreeNode(parentEl, path, data, depth, api) {
+      const typeNames = {1:"ACP",2:"AE",3:"CNT",4:"CIN",5:"CSE",9:"GRP",23:"SUB"};
+      const div = document.createElement("div");
+      div.className = "tree-node";
+      div.style.paddingLeft = (depth * 16) + "px";
+      const tyLabel = typeNames[data.ty] || data.ty;
+      div.innerHTML = `<span class="ty">[${tyLabel}]</span> ${data.rn || data.ri}`;
+      div.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("resource-detail").style.display = "block";
+        document.getElementById("resource-json").textContent = JSON.stringify(data, null, 2);
+      });
+      parentEl.appendChild(div);
+
+      if (data.ch && data.ty !== 4) {
+        for (const child of data.ch) {
+          if (child.ty === 4) {
+            const cinDiv = document.createElement("div");
+            cinDiv.className = "tree-node";
+            cinDiv.style.paddingLeft = ((depth + 1) * 16) + "px";
+            cinDiv.style.color = "#484f58";
+            cinDiv.innerHTML = `<span class="ty">[CIN]</span> ${child.rn || child.ri}`;
+            parentEl.appendChild(cinDiv);
+            continue;
+          }
+          try {
+            const cr = await api.retrieve(path + "/" + child.rn);
+            if (cr.rsc === 2000) {
+              await renderTreeNode(parentEl, path + "/" + child.rn, cr.data, depth + 1, api);
+            }
+          } catch (e) { /* skip */ }
+        }
+      }
+    }
+
+    // ----------------------------------------------------------------
+    // Utils tab — Delete Sensor Data, System Overview, Export Data
+    // ----------------------------------------------------------------
+    let utilsInitialized = false;
+    let utilsApps = [];  // cached applications list
+
+    function initUtils() {
+      // Sub-navigation switching
+      if (!utilsInitialized) {
+        const nav = document.getElementById("utilsNav");
+        nav.addEventListener("click", (e) => {
+          const btn = e.target.closest(".utils-nav-btn");
+          if (!btn) return;
+          nav.querySelectorAll(".utils-nav-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.querySelectorAll(".util-section").forEach(s => s.classList.remove("active"));
+          document.getElementById("util-" + btn.dataset.util).classList.add("active");
+          // Lazy load
+          if (btn.dataset.util === "overview") loadSystemOverview();
+        });
+        setupPurgeUtil();
+        setupExportUtil();
+        utilsInitialized = true;
+      }
+      // Refresh app list every time we switch to utils tab
+      fetchApplications();
+    }
+
+    /** Fetch applications visible to current user */
+    async function fetchApplications() {
+      try {
+        const resp = await fetch("/api/utils/applications", {
+          headers: { "Authorization": "Bearer " + token },
+        });
+        if (!resp.ok) throw new Error(resp.status);
+        utilsApps = await resp.json();
+      } catch (e) {
+        console.error("[utils] Failed to fetch applications:", e);
+        utilsApps = [];
+      }
+      populateAESelectors();
+    }
+
+    function populateAESelectors() {
+      const selectors = [
+        document.getElementById("purge-ae-select"),
+        document.getElementById("export-ae-select"),
+      ];
+      for (const sel of selectors) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">-- Select Application --</option>';
+        for (const app of utilsApps) {
+          const opt = document.createElement("option");
+          opt.value = app.path;
+          opt.textContent = `${app.rn} (${app.total_cins} records, ${app.container_count} containers)`;
+          if (app.tenant_id) opt.textContent += ` [tenant: ${app.tenant_id.substring(0,8)}]`;
+          sel.appendChild(opt);
+        }
+        if (prev) sel.value = prev;
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      let i = 0;
+      while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+      return bytes.toFixed(i === 0 ? 0 : 1) + " " + units[i];
+    }
+
+    // ---- Delete Sensor Data ----
+    function setupPurgeUtil() {
+      const aeSelect = document.getElementById("purge-ae-select");
+      const containerList = document.getElementById("purge-container-list");
+      const actionsDiv = document.getElementById("purge-actions");
+      const resultDiv = document.getElementById("purge-result");
+      const selectAllBtn = document.getElementById("purge-select-all-btn");
+      const deleteBtn = document.getElementById("purge-delete-btn");
+      const aeInfo = document.getElementById("purge-ae-info");
+
+      aeSelect.addEventListener("change", () => {
+        const aePath = aeSelect.value;
+        containerList.innerHTML = "";
+        actionsDiv.style.display = "none";
+        resultDiv.style.display = "none";
+        if (!aePath) { aeInfo.textContent = ""; return; }
+
+        const app = utilsApps.find(a => a.path === aePath);
+        if (!app || !app.containers || app.containers.length === 0) {
+          containerList.innerHTML = '<p style="color:#484f58;font-size:13px;">No containers found.</p>';
+          aeInfo.textContent = "";
+          return;
+        }
+        aeInfo.textContent = `${app.containers.length} containers, ${app.total_cins} total records`;
+
+        for (const cnt of app.containers) {
+          const row = document.createElement("div");
+          row.className = "purge-cnt-row";
+          row.innerHTML = `
+            <input type="checkbox" value="${cnt.path}" data-cni="${cnt.cni}">
+            <span class="cnt-name">${cnt.rn}</span>
+            <span class="cnt-count">${cnt.cni} records</span>
+            <span class="cnt-size">${formatBytes(cnt.cbs)}</span>
+          `;
+          // Click row to toggle checkbox
+          row.addEventListener("click", (e) => {
+            if (e.target.tagName !== "INPUT") {
+              const cb = row.querySelector("input[type=checkbox]");
+              cb.checked = !cb.checked;
+            }
+          });
+          containerList.appendChild(row);
+        }
+
+        actionsDiv.style.display = "flex";
+      });
+
+      selectAllBtn.addEventListener("click", () => {
+        const boxes = containerList.querySelectorAll("input[type=checkbox]");
+        const allChecked = Array.from(boxes).every(cb => cb.checked);
+        boxes.forEach(cb => cb.checked = !allChecked);
+        selectAllBtn.textContent = allChecked ? "Select All" : "Deselect All";
+      });
+
+      deleteBtn.addEventListener("click", async () => {
+        const checked = containerList.querySelectorAll("input[type=checkbox]:checked");
+        if (checked.length === 0) {
+          resultDiv.style.display = "block";
+          resultDiv.style.background = "#f8514922";
+          resultDiv.style.border = "1px solid #f85149";
+          resultDiv.style.color = "#f85149";
+          resultDiv.textContent = "No containers selected.";
+          return;
+        }
+
+        const paths = Array.from(checked).map(cb => cb.value);
+        const totalRecords = Array.from(checked).reduce((s, cb) => s + parseInt(cb.dataset.cni || 0), 0);
+
+        if (!confirm(`Delete ${totalRecords} sensor records from ${paths.length} container(s)?\n\nThis action cannot be undone.`)) return;
+
+        deleteBtn.disabled = true;
+        deleteBtn.textContent = "Deleting...";
+
+        try {
+          const resp = await fetch("/api/utils/purge-data", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ container_paths: paths }),
+          });
+
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || resp.status);
+
+          let totalDeleted = 0;
+          const details = [];
+          for (const r of data.results) {
+            if (r.rsc === 2000) {
+              totalDeleted += r.detail.deleted_count;
+              details.push(`${r.path}: ${r.detail.deleted_count} deleted`);
+            } else {
+              details.push(`${r.path}: ERROR — ${r.detail.error || "unknown"}`);
+            }
+          }
+
+          resultDiv.style.display = "block";
+          resultDiv.style.background = "#23863622";
+          resultDiv.style.border = "1px solid #238636";
+          resultDiv.style.color = "#3fb950";
+          resultDiv.innerHTML = `<strong>Deleted ${totalDeleted} records</strong><br><span style="font-size:11px;color:#8b949e;">${details.join("<br>")}</span>`;
+
+          // Refresh app list to update counts
+          await fetchApplications();
+          // Re-trigger change to refresh container list
+          aeSelect.dispatchEvent(new Event("change"));
+
+        } catch (e) {
+          resultDiv.style.display = "block";
+          resultDiv.style.background = "#f8514922";
+          resultDiv.style.border = "1px solid #f85149";
+          resultDiv.style.color = "#f85149";
+          resultDiv.textContent = "Error: " + e.message;
+        } finally {
+          deleteBtn.disabled = false;
+          deleteBtn.textContent = "Delete Selected Data";
+        }
+      });
+    }
+
+    // ---- System Overview ----
+    let overviewLoaded = false;
+    async function loadSystemOverview() {
+      if (overviewLoaded) return;
+      const grid = document.getElementById("overview-grid");
+      const loading = document.getElementById("overview-loading");
+      try {
+        const resp = await fetch("/api/utils/system-overview", {
+          headers: { "Authorization": "Bearer " + token },
+        });
+        if (!resp.ok) throw new Error(resp.status);
+        const data = await resp.json();
+
+        loading.style.display = "none";
+        grid.innerHTML = "";
+
+        // Total card
+        const totalCard = document.createElement("div");
+        totalCard.className = "overview-card";
+        totalCard.style.borderColor = "#58a6ff";
+        totalCard.innerHTML = `<div class="ov-count">${data.total_resources}</div><div class="ov-label">Total Resources</div>`;
+        grid.appendChild(totalCard);
+
+        // Per-type cards
+        for (const t of data.by_type) {
+          const card = document.createElement("div");
+          card.className = "overview-card";
+          card.innerHTML = `<div class="ov-count">${t.count}</div><div class="ov-label">${t.name} (ty=${t.ty})</div>`;
+          grid.appendChild(card);
+        }
+
+        overviewLoaded = true;
+      } catch (e) {
+        loading.textContent = "Failed to load system overview: " + e.message;
+        loading.style.color = "#f85149";
+      }
+    }
+
+    // ---- Export Data ----
+    function setupExportUtil() {
+      const aeSelect = document.getElementById("export-ae-select");
+      const cntSelect = document.getElementById("export-cnt-select");
+      const downloadBtn = document.getElementById("export-download-btn");
+      const limitInput = document.getElementById("export-limit");
+      const resultDiv = document.getElementById("export-result");
+
+      aeSelect.addEventListener("change", () => {
+        cntSelect.innerHTML = '<option value="">-- Select Container --</option>';
+        cntSelect.disabled = true;
+        downloadBtn.disabled = true;
+        resultDiv.style.display = "none";
+        const aePath = aeSelect.value;
+        if (!aePath) return;
+
+        const app = utilsApps.find(a => a.path === aePath);
+        if (!app || !app.containers) return;
+
+        for (const cnt of app.containers) {
+          if (cnt.cni === 0) continue;  // skip empty containers
+          const opt = document.createElement("option");
+          opt.value = cnt.path;
+          opt.textContent = `${cnt.rn} (${cnt.cni} records, ${formatBytes(cnt.cbs)})`;
+          cntSelect.appendChild(opt);
+        }
+        cntSelect.disabled = false;
+      });
+
+      cntSelect.addEventListener("change", () => {
+        downloadBtn.disabled = !cntSelect.value;
+      });
+
+      downloadBtn.addEventListener("click", async () => {
+        const cntPath = cntSelect.value;
+        if (!cntPath) return;
+
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = "Downloading...";
+        resultDiv.style.display = "none";
+
+        try {
+          const limit = parseInt(limitInput.value) || 1000;
+          const url = `/api/utils/export-data?container_path=${encodeURIComponent(cntPath)}&limit=${limit}`;
+          const resp = await fetch(url, {
+            headers: { "Authorization": "Bearer " + token },
+          });
+
+          if (!resp.ok) {
+            const err = await resp.json();
+            throw new Error(err.error || resp.status);
+          }
+
+          // Download via blob
+          const blob = await resp.blob();
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          const disposition = resp.headers.get("Content-Disposition") || "";
+          const filenameMatch = disposition.match(/filename="?([^"]+)"?/);
+          a.download = filenameMatch ? filenameMatch[1] : "export.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(a.href);
+
+          resultDiv.style.display = "block";
+          resultDiv.style.background = "#23863622";
+          resultDiv.style.border = "1px solid #238636";
+          resultDiv.style.color = "#3fb950";
+          resultDiv.textContent = `Downloaded ${a.download}`;
+
+        } catch (e) {
+          resultDiv.style.display = "block";
+          resultDiv.style.background = "#f8514922";
+          resultDiv.style.border = "1px solid #f85149";
+          resultDiv.style.color = "#f85149";
+          resultDiv.textContent = "Export failed: " + e.message;
+        } finally {
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = "Download CSV";
+        }
+      });
+    }
+
+    // --- Start ---
+    bootstrap();
+  </script>
+</body>
+</html>

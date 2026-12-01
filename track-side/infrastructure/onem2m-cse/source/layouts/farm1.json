@@ -1,0 +1,46 @@
+{
+  "farm_id": "farm1",
+  "map": { "center": [12.9716, 77.5946], "zoom": 18 },
+  "nodes": [
+    { "node_id": "soil_1",     "lat": 12.971700, "lng": 77.594500, "type": "soil" },
+    { "node_id": "bore_1",     "lat": 12.971620, "lng": 77.594650, "type": "borewell" },
+    { "node_id": "camera-01",  "lat": 12.971750, "lng": 77.594600, "type": "camera" },
+    { "node_id": "drone-01",   "lat": 12.971680, "lng": 77.594440, "type": "drone" }
+  ],
+  "assets": [
+    { "asset_id": "pump_1", "lat": 12.971640, "lng": 77.594630, "type": "pump" }
+  ],
+  "pipes": [
+    { "pipe_id": "main",
+      "path": [
+        [12.971640, 77.594630],
+        [12.971680, 77.594560],
+        [12.971700, 77.594500]
+      ]
+    }
+  ],
+  "field_boundary": [
+    [12.97185, 77.59430],
+    [12.97185, 77.59500],
+    [12.97150, 77.59500],
+    [12.97150, 77.59430]
+  ],
+  "sensor_to_node": {
+    "temperature": "soil_1",
+    "soil-moisture": "soil_1",
+    "light": "soil_1",
+    "npk": "soil_1",
+    "water-level": "bore_1",
+    "pump-motor": "bore_1",
+    "water-flow": "bore_1",
+    "tank-level": "bore_1",
+    "drone-gps": "drone-01",
+    "drone-battery": "drone-01",
+    "drone-spray": "drone-01",
+    "drone-mission": "drone-01",
+    "motion-detection": "camera-01",
+    "camera-power": "camera-01",
+    "camera-network": "camera-01",
+    "camera-status": "camera-01"
+  }
+}

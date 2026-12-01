@@ -1,0 +1,70 @@
+// Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+//
+// Go workspace — MMT Studio Railway Apps (on-board / TOBA).
+//
+// One module per on-board FRMCS application, aligned to the boxes
+// shown in UIC FRMCS FIS Figure 2 "functional interface specification
+// scope" (v2.1.0, §1.2) — on-board side. Sibling of ../track-side/;
+// both share ../specs/. The on-board side is governed by the UIC
+// TOBA FRS (TOBA-7510 v2.1.0) plus the OB_APP half of FFFIS (§9).
+//
+// No TRACKSIDE WARNING service exists here — that application is
+// trackside-only (it sends warnings to on-board receivers).
+//
+// Authoritative specs for the on-board behaviour live in ../specs/
+// (UIC FRMCS / TOBA FRS, ETSI/3GPP, ERA). Consult those before
+// implementing any service; they take precedence over convenience
+// or convention.
+go 1.21
+
+use (
+	// Shared 3GPP MCX commons (identities, auth, groups, floor control,
+	// QoS, TS 33.180 security plane, SDP/AMR-WB) — extracted from
+	// libs/railway-common on 2026-09-03; pinned as a third_party submodule.
+	../third_party/mmt-mcx
+	../third_party/mmt-app-commons
+	../third_party/mmt-mcx/mcxsip
+
+	../third_party/mmt-studio-core/libs/fsm
+
+	// Vendored SIP stack (RFC 3261) — the UE-side SIP endpoint used by
+	// the VAS sub-apps (REC, VOICE, SHUNTING, SAFETY DEVICE) talking to
+	// the on-board IMS core. Copied from mmt-studio-core (libs/sip plus
+	// its libs/fsm and the stdlib-only oam/logger) into third_party/ so
+	// the apps carry no dependency on an external core checkout. See
+	// ../third_party/mmt-studio-core/README.md for the rationale.
+	../third_party/mmt-studio-core/libs/sip
+	../third_party/mmt-studio-core/oam
+
+	// Cross-workspace reuse from the track-side tree. Several packages
+	// are bit-identical on both sides of FRMCS — MC identifiers
+	// (TS 23.280 §8), OIDC/JWKS (TS 33.180 Annex B), KMS XML messages
+	// (Annex D), XML-Dsig/Enc, ECCSI, and the ERA Subset framings.
+	// Pulling them in via go.work avoids duplication. Relative to
+	// on-board/ the track-side tree is one level up.
+	../track-side/libs/railway-common
+	./db
+	./infrastructure/obapp-gateway
+	./libs/railway-common
+
+	./oam
+	./services/advisory-messaging
+	./services/ato
+
+	// Green pills — first group (critical).
+	./services/atp
+	./services/cctv
+	./services/kms
+	./services/pis
+	./services/pki
+	// VAS — Voice Application Subsystem (FRS §10 blue pills).
+	./services/rec
+	./services/safety-device
+	./services/shunting
+
+	// Green pills — second group (performance).
+	./services/tcms
+	./services/voice
+	./webservice
+)
+

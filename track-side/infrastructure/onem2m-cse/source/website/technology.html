@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Technology — MMT IoT Architecture</title>
+<meta name="description" content="Inside MMT IoT: the oneM2M resource tree, TS-0009 HTTP binding, multi-radio gateways, the data flow from sensor to dashboard, and the full technology stack." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main>
+  <header class="page-header">
+    <p class="breadcrumb reveal"><a href="index.html">Home</a> / Technology</p>
+    <h1 class="reveal">Standards in,<br><span class="grad">interoperability out.</span></h1>
+    <p class="lead reveal">MMT IoT implements the oneM2M Common Services Entity so that data, devices and applications speak a single, vendor-neutral language. Here is how the pieces fit together.</p>
+  </header>
+
+  <!-- data flow -->
+  <section class="section" style="padding-bottom:20px">
+    <div class="section-head reveal">
+      <span class="kicker">Data flow</span>
+      <h2>Sensor → gateway → CSE → dashboard</h2>
+      <p>Three hops, one shape. Data lands sensor-centric in the tree at <code style="color:var(--emerald)">/{cse}/{AE}/{container}/data/{cin}</code>.</p>
+    </div>
+    <div class="arch-grid">
+      <div class="arch-col reveal">
+        <h4>Edge — sensor nodes</h4>
+        <ul class="ticks">
+          <li>ESP32 &amp; LoRa sensor fleets</li>
+          <li>HaLow cameras over UDP</li>
+          <li>Emit canonical JSON payloads</li>
+          <li>Simulators match real firmware 1:1</li>
+        </ul>
+      </div>
+      <div class="arch-link reveal"><span class="arch-arrow">&rarr;</span></div>
+      <div class="arch-col reveal">
+        <h4>Field — gateways</h4>
+        <ul class="ticks">
+          <li>One Raspberry Pi gateway per vertical</li>
+          <li>LoRa SPI / HaLow UDP / HTTP intake</li>
+          <li>Parse, split &amp; retry-forward</li>
+          <li>Authenticated via API key</li>
+        </ul>
+      </div>
+      <div class="arch-link reveal"><span class="arch-arrow">&rarr;</span></div>
+      <div class="arch-col reveal">
+        <h4>Core — CSE + UI</h4>
+        <ul class="ticks">
+          <li>oneM2M resource tree + PostgreSQL</li>
+          <li>TS-0009 HTTP binding, X-M2M headers</li>
+          <li>WebSocket notifications</li>
+          <li>Launcher + manifest dashboards</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- oneM2M deep dive -->
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">oneM2M resource tree</span>
+      <h2>CSEBase, AEs, Containers, ContentInstances</h2>
+      <p>The engine in <code>onem2m/</code> models the standard resource hierarchy: a CSEBase root, Application Entities per vertical, Containers per sensor stream, and immutable ContentInstances per reading. Virtual resources <code>la</code> (latest) and <code>ol</code> (oldest) give O(1) access to stream endpoints, and every write is an atomic transaction.</p>
+      <div class="chips">
+        <span class="chip">CSEBase</span><span class="chip">AE (ty=2)</span><span class="chip">Container (ty=3)</span>
+        <span class="chip">ContentInstance (ty=4)</span><span class="chip">Subscription</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🌳</div><span class="tagchip">resource_tree.py</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">TS-0009 HTTP binding</span>
+      <h2>Standard verbs, standard headers</h2>
+      <p>The binding in <code>httpbinding/</code> maps oneM2M primitives onto HTTP with the canonical <code>X-M2M-Origin</code>, <code>X-M2M-RI</code> and <code>ty=</code> content-type parameters. Any oneM2M-aware client &mdash; or a plain <code>curl</code> &mdash; can create, retrieve, discover and subscribe without bespoke SDKs.</p>
+      <div class="chips">
+        <span class="chip">X-M2M-Origin</span><span class="chip">X-M2M-RI</span>
+        <span class="chip">Content-Type ty=</span><span class="chip">FilterCriteria</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🔗</div><span class="tagchip">routes.py</span></div>
+  </section>
+
+  <section class="feature-row">
+    <div class="fr-text reveal">
+      <span class="kicker">Discovery &amp; retention</span>
+      <h2>Find anything, keep only what you need</h2>
+      <p>FilterCriteria-based discovery searches by resource type, label and date range across the whole tree. Retention is enforced at the container with <code>maxNrOfInstances</code>, and a FIFO cleaner evicts the oldest instances automatically &mdash; storage stays bounded without operator intervention.</p>
+      <div class="chips">
+        <span class="chip">Type / label / date filters</span><span class="chip">mni caps</span><span class="chip">Automatic FIFO</span>
+      </div>
+    </div>
+    <div class="fr-visual reveal"><div class="glyph">🔎</div><span class="tagchip">discovery.py</span></div>
+  </section>
+
+  <!-- stack -->
+  <section class="section">
+    <div class="section-head reveal">
+      <span class="kicker">Technology stack</span>
+      <h2>Boring where it counts, modern where it helps</h2>
+    </div>
+    <div class="specs reveal">
+      <div class="spec-row"><span>Runtime</span><b>Python 3.10+</b></div>
+      <div class="spec-row"><span>Web framework</span><b>FastAPI + Uvicorn</b></div>
+      <div class="spec-row"><span>Validation</span><b>Pydantic v2</b></div>
+      <div class="spec-row"><span>Database</span><b>PostgreSQL — psycopg2, JSONB, connection pooling</b></div>
+      <div class="spec-row"><span>Authentication</span><b>JWT (PyJWT) + bcrypt, gateway API keys</b></div>
+      <div class="spec-row"><span>Frontend</span><b>Vanilla JS, Chart.js, Leaflet.js</b></div>
+      <div class="spec-row"><span>Real-time</span><b>WebSocket subscriptions</b></div>
+      <div class="spec-row"><span>Deployment</span><b>Docker Compose — db, CSE, gateways, node fleets</b></div>
+      <div class="spec-row"><span>Gateway radios</span><b>LoRa (SX1276 SPI), Wi-Fi HaLow (UDP), HTTP</b></div>
+    </div>
+  </section>
+
+  <section class="section cta">
+    <div class="cta-card reveal">
+      <h2>Want the deep dive?</h2>
+      <p>The design documents cover the resource engine, the gateway architecture and the manifest schema in full. We&rsquo;re happy to walk an engineering team through it.</p>
+      <div class="hero-cta"><a href="developers.html" class="btn btn-primary">Developer guide</a><a href="specs.html" class="btn btn-ghost">View specifications</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand"><div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div><p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p><p class="muted">www.mmt-iot.com</p></div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+<script src="js/ui.js"></script>
+</body>
+</html>

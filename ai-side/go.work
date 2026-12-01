@@ -1,0 +1,34 @@
+// Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+//
+// Go workspace — MMT Studio Railway Apps (ai-side).
+//
+// AI acceleration sidecars for the FRMCS application plane, per
+// docs/FRMCS-APPS-ACCELERATION.md (frmcs superproject). Design rules:
+//
+//   1. Vital tier (ATP, KMS, PKI) is never AI-augmented — nothing in
+//      this workspace touches a vital message path.
+//   2. AI services are OPERATOR-PLANE sidecars: they consume media and
+//      sensor streams, and emit their results exclusively through the
+//      existing spec-conformant services' operator endpoints
+//      (trackside-warning:/warn, advisory-messaging:/advisory). They
+//      deliberately hold NO TS_APP/OB_APP session surface — that is
+//      why this workspace does not import tsapp/frmcsapp: an AI
+//      sidecar must never be an FRMCS session endpoint.
+//   3. Conformance survives acceleration: the conformance services'
+//      citation-gated suites re-run unchanged; the aiapps tester suite
+//      adds wire-level evidence that sidecar output rides conformant
+//      transport.
+//
+// GPU engines (DeepStream, Riva/NIM, RAPIDS) attach through the
+// engines' adapters (deepstream/, riva/, rapids/ under each service),
+// which POST to the bridge's /event seam — the same seam the
+// conformance tester injects into. One code path, three test tiers.
+go 1.21
+
+use (
+	./libs/aibridge
+	./services/cctv-analytics
+	./services/crowd-analytics
+	./services/voice-ai
+	./services/wayside-ml
+)

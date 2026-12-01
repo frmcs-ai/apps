@@ -1,0 +1,47 @@
+name: frmcs-onem2m
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: onem2m_cse
+      POSTGRES_USER: onem2m
+      POSTGRES_PASSWORD: onem2m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onem2m -d onem2m_cse"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  cse:
+    build:
+      context: ./source
+    image: frmcs/onem2m-cse:${FRMCS_ONEM2M_IMAGE_TAG:-railway}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://onem2m:onem2m@postgres:5432/onem2m_cse
+      CSE_ID: id-in
+      CSE_NAME: MMT-Railway-oneM2M-CSE
+      GATEWAY_ID: frmcs-railway
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: "8001"
+      CSE_BASE_URL: http://127.0.0.1:${FRMCS_ONEM2M_HOST_PORT:-18001}
+      JWT_SECRET: ${FRMCS_ONEM2M_JWT_SECRET:-frmcs-bench-not-for-production}
+    ports:
+      - "127.0.0.1:${FRMCS_ONEM2M_HOST_PORT:-18001}:8001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/', timeout=2).read()"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+

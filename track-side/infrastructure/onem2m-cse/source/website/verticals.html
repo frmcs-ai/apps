@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Verticals — MMT IoT</title>
+<meta name="description" content="Six end-to-end IoT verticals on MMT IoT: agriculture, railways, defense, smart city, industrial and healthcare — each with simulated fleets, manifest dashboards and live SVG scenes." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(45 16 16)'/%3E%3Crect x='13' y='13' width='6' height='6' rx='1.5' fill='%2334d399' transform='rotate(45 16 16)'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></a>
+  <nav class="nav-links">
+    <a href="platform.html">Platform</a>
+    <a href="verticals.html">Verticals</a>
+    <a href="technology.html">Technology</a>
+    <a href="specs.html">Specs</a>
+    <a href="developers.html">Developers</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+  <a href="contact.html" class="btn btn-ghost nav-cta">Request a demo</a>
+</header>
+
+<main>
+  <header class="page-header">
+    <p class="breadcrumb reveal"><a href="index.html">Home</a> / Verticals</p>
+    <h1 class="reveal">Six domains,<br><span class="grad">one platform.</span></h1>
+    <p class="lead reveal">Every vertical ships with simulated sensor fleets, a manifest-driven dashboard, a live SVG scene and ready-to-run launchers. The simulators emit the exact JSON shape the real firmware will send &mdash; so when hardware arrives, it plugs in <em>without changing the application layer</em>.</p>
+  </header>
+
+  <section class="section" style="padding-top:10px">
+    <div class="vert-grid">
+
+      <article class="vert-card reveal" id="agriculture" style="--vc:#3fb950">
+        <span class="vert-emoji">🌾</span>
+        <h3>Agriculture</h3>
+        <span class="vert-ae">CSmartAgri &middot; :5680</span>
+        <p>Precision-farming telemetry from soil to sky &mdash; field sensors, borewell, drone, camera, weather station, greenhouse and a real ESP32 field node.</p>
+        <div class="vert-meta">
+          <span>🌡️ Temp / RH</span><span>💧 Soil moisture</span><span>🧪 NPK</span>
+          <span>🚰 Borewell</span><span>🛰️ Drone</span><span>🌱 Greenhouse</span>
+        </div>
+      </article>
+
+      <article class="vert-card reveal" id="railways" style="--vc:#f59e0b">
+        <span class="vert-emoji">🛤️</span>
+        <h3>Railways</h3>
+        <span class="vert-ae">CSmartRail &middot; :5681</span>
+        <p>Trackside and rolling-stock condition monitoring with predictive maintenance &mdash; from rail temperature to axle-bearing health and catenary tension.</p>
+        <div class="vert-meta">
+          <span>🛤️ Track</span><span>🚦 Signals</span><span>⛓️ Crossings</span>
+          <span>⚙️ Axle bearing</span><span>🔌 Catenary</span><span>🌉 Bridge</span><span>🔧 PdM</span>
+        </div>
+      </article>
+
+      <article class="vert-card reveal" id="defense" style="--vc:#ef4444">
+        <span class="vert-emoji">🛡️</span>
+        <h3>Defense</h3>
+        <span class="vert-ae">CSmartDefense &middot; :5682</span>
+        <p>Perimeter and force-protection sensing &mdash; intrusion detection across fence, thermal, seismic and RF, plus UAV detection, depot and soldier telemetry.</p>
+        <div class="vert-meta">
+          <span>🚧 Fence</span><span>🌡️ Thermal</span><span>📳 Seismic</span>
+          <span>📻 RF</span><span>🛸 UAV detect</span><span>🪖 Soldier</span>
+        </div>
+      </article>
+
+      <article class="vert-card reveal" id="smartcity" style="--vc:#22d3ee">
+        <span class="vert-emoji">🏙️</span>
+        <h3>Smart City</h3>
+        <span class="vert-ae">CSmartCity &middot; :5683</span>
+        <p>Urban infrastructure at a glance &mdash; air quality, adaptive lighting, traffic flow, parking occupancy, smart waste bins, weather and flood early-warning.</p>
+        <div class="vert-meta">
+          <span>🌫️ Air quality</span><span>💡 Lighting</span><span>🚗 Traffic</span>
+          <span>🅿️ Parking</span><span>🗑️ Bins</span><span>🌊 Flood</span>
+        </div>
+      </article>
+
+      <article class="vert-card reveal" id="industrial" style="--vc:#a78bfa">
+        <span class="vert-emoji">🏭</span>
+        <h3>Industrial</h3>
+        <span class="vert-ae">CSmartFactory &middot; :5684</span>
+        <p>Plant-floor Industry-4.0 monitoring &mdash; machine vibration, motor health, thermal, OEE, compressed-air, conveyor status and energy metering.</p>
+        <div class="vert-meta">
+          <span>📳 Vibration</span><span>⚙️ Motor</span><span>🌡️ Thermal</span>
+          <span>📈 OEE</span><span>💨 Air</span><span>⚡ Energy</span>
+        </div>
+      </article>
+
+      <article class="vert-card reveal" id="healthcare" style="--vc:#2dd4bf">
+        <span class="vert-emoji">🏥</span>
+        <h3>Healthcare</h3>
+        <span class="vert-ae">CSmartHealth &middot; :5685</span>
+        <p>An ESP32 wearable patient monitor built 1:1 from a real bill of materials &mdash; vitals, ECG, fall detection, room air and on-device alerting.</p>
+        <div class="vert-meta">
+          <span>❤️ HR / SpO₂</span><span>🌡️ Body temp</span><span>📈 ECG</span>
+          <span>🤸 Fall detect</span><span>🌬️ Room air</span><span>🔋 Battery</span>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="section-head reveal">
+      <span class="kicker">How a vertical is built</span>
+      <h2>A manifest, a few sensor files, done.</h2>
+      <p>No UI code, no schema migrations. The same dashboard engine renders every vertical from declarative configuration.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div><h3>Declare the dashboard</h3><p>A <code>manifest.json</code> describes sections, cards, fields, units, chart keys and alert rules &mdash; plus a map centre and theme colour.</p></div></div>
+      <div class="step reveal"><div><h3>Write the sensor nodes</h3><p>Each node is a ~60-line Python file built on the shared <code>simlib</code> primitives, emitting the JSON shape the real device will send.</p></div></div>
+      <div class="step reveal"><div><h3>Register the Application Entity</h3><p>The vertical self-registers its AE (e.g. <code>CSmartAgri</code>) on the CSE at runtime over the HTTP API &mdash; no redeploy.</p></div></div>
+      <div class="step reveal"><div><h3>Go live</h3><p>The manifest-driven dashboard and its live SVG scene render automatically. Swap a simulator for real hardware and nothing else changes.</p></div></div>
+    </div>
+  </section>
+
+  <section class="section cta">
+    <div class="cta-card reveal">
+      <h2>Need a vertical we don&rsquo;t list?</h2>
+      <p>Water utilities, cold-chain logistics, building management, mining &mdash; if it has sensors, it fits the model. Tell us the sensors and we&rsquo;ll show you the dashboard.</p>
+      <div class="hero-cta"><a href="contact.html" class="btn btn-primary">Talk to us</a><a href="developers.html" class="btn btn-ghost">Build your own</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="foot-grid">
+    <div class="foot-brand"><div class="brand"><span class="brand-mark"></span><span class="brand-text">MMT<span class="dot">·</span>IOT</span></div><p>A oneM2M-compliant IoT gateway platform &mdash; collect, store and visualize sensor data across every domain.</p><p class="muted">www.mmt-iot.com</p></div>
+    <div class="foot-col"><h5>Platform</h5><a href="platform.html">Capabilities</a><a href="technology.html">Architecture</a><a href="verticals.html">Verticals</a><a href="specs.html">Specifications</a></div>
+    <div class="foot-col"><h5>Build</h5><a href="developers.html">Developers</a><a href="developers.html#api">API</a><a href="developers.html#hardware">ESP32 nodes</a><a href="developers.html#start">Getting started</a></div>
+    <div class="foot-col"><h5>Company</h5><a href="contact.html">Contact</a><a href="mailto:hello@mmt-iot.com">hello@mmt-iot.com</a><a href="https://makemytechnology.com">MakeMyTechnology</a></div>
+  </div>
+  <div class="foot-bottom"><span>&copy; <span id="year"></span> MakeMyTechnology &mdash; MMT IoT Gateway Platform.</span><span>Built on oneM2M &middot; www.mmt-iot.com</span></div>
+</footer>
+<script src="js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+# Copyright (c) 2026 MakeMyTechnology. All rights reserved.
+# deepstream-app config — level-crossing demo pipeline.
+# Source: RTSP camera -> PeopleNet detector -> msgconv minimal-schema
+# debug payload directory. payload_collector.py appends those supported
+# payload files to detections.jsonl for the adapter.
+# Tune per site; this is the reference shape for the g4dn bring-up.
+
+[application]
+enable-perf-measurement=1
+perf-measurement-interval-sec=5
+
+[source0]
+enable=1
+# 4=RTSP, 3=file. Bench runs: type=3 uri=file:///data/lc-241-sample.mp4
+type=4
+uri=rtsp://camera.lc241.local:554/stream1
+num-sources=1
+gpu-id=0
+
+[streammux]
+gpu-id=0
+batch-size=1
+batched-push-timeout=40000
+width=1920
+height=1080
+
+[primary-gie]
+enable=1
+gpu-id=0
+# PeopleNet from NGC (person / bag / face); person class armed in
+# zones.sample.json. Swap for TAO-fine-tuned rail model at phase 4.
+tlt-model-key=tlt_encode
+tlt-encoded-model=/models/peoplenet/resnet34_peoplenet_int8.etlt
+labelfile-path=/models/peoplenet/labels.txt
+batch-size=1
+interval=0
+network-mode=1
+
+[sink0]
+enable=1
+# Headless video branch. Message conversion is configured separately below.
+type=1
+sync=0
+
+[message-converter]
+enable=1
+msg-conv-config=/cfg/msgconv_config.txt
+msg-conv-payload-type=1
+msg-conv-msg2p-new-api=1
+msg-conv-frame-interval=15
+debug-payload-dir=/out/nvmsgconv
+
+[osd]
+enable=0

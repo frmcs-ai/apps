@@ -1,0 +1,17 @@
+{
+  "cameras": {
+    "lc-cam-01": {
+      "location": "LC-241 level crossing, km 87.4",
+      "armedClasses": ["person", "vehicle", "animal"],
+      "warnTargets": ["sip:train-ic1204-cab@frmcs.example.com",
+                      "sip:lookout-lc241@frmcs.example.com"],
+      "advisoryTargets": ["sip:dispatcher-west@frmcs.example.com"]
+    },
+    "pf2-cam-03": {
+      "location": "Platform 2 edge, Centraal",
+      "armedClasses": ["person"],
+      "warnTargets": ["sip:station-supervisor-cs@frmcs.example.com"],
+      "advisoryTargets": ["sip:dispatcher-west@frmcs.example.com"]
+    }
+  }
+}

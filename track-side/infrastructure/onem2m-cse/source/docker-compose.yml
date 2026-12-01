@@ -1,0 +1,144 @@
+services:
+  db:
+    image: postgres:16
+    container_name: mmt-iot-db
+    environment:
+      POSTGRES_USER: onem2m
+      POSTGRES_PASSWORD: onem2m
+      POSTGRES_DB: onem2m_cse
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onem2m -d onem2m_cse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  cse:
+    build: .
+    container_name: mmt-iot-cse
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://onem2m:onem2m@db:5432/onem2m_cse
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: "8001"
+      CSE_BASE_URL: http://localhost:8001
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  # Railways field gateway — receives node data over HTTP, forwards to the CSE as oneM2M CINs
+  gateway:
+    image: mmt-iot-cse
+    container_name: mmt-iot-gateway
+    working_dir: /app/rpi-gateway
+    command: ["python", "run_gateway.py"]
+    depends_on:
+      - cse
+    environment:
+      CSE_BASE_URL: http://cse:8001
+      CSE_ID: id-in
+      AE_NAME: CSmartRail
+      API_KEY: ${API_KEY:-}
+      GATEWAY_ID: rail-gw01
+      LORA_ENABLED: "false"
+      HALOW_ENABLED: "false"
+      HTTP_RECEIVER_ENABLED: "true"
+      HTTP_RECEIVER_HOST: 0.0.0.0
+      HTTP_RECEIVER_PORT: "5681"
+    ports:
+      - "5681:5681"
+    restart: unless-stopped
+
+  # Simulated railway sensor nodes — 7 nodes POST readings to the gateway
+  nodes:
+    image: mmt-iot-cse
+    container_name: mmt-iot-nodes
+    working_dir: /app
+    command: ["python", "verticals/railways/run_all.py", "--gateway-url", "http://gateway:5681"]
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+  # Agriculture field gateway — receives node data over HTTP, forwards to the CSE as oneM2M CINs
+  gw-agri:
+    image: mmt-iot-cse
+    container_name: mmt-iot-gw-agri
+    working_dir: /app/rpi-gateway
+    command: ["python", "run_gateway.py"]
+    depends_on:
+      - cse
+    environment:
+      CSE_BASE_URL: http://cse:8001
+      CSE_ID: id-in
+      AE_NAME: CSmartAgri
+      API_KEY: ${API_KEY:-}
+      GATEWAY_ID: agri-gw01
+      LORA_ENABLED: "false"
+      HALOW_ENABLED: "false"
+      HTTP_RECEIVER_ENABLED: "true"
+      HTTP_RECEIVER_HOST: 0.0.0.0
+      HTTP_RECEIVER_PORT: "5680"
+    ports:
+      - "5680:5680"
+    restart: unless-stopped
+
+  # Simulated agriculture nodes — weather station, greenhouse and ESP32 field node
+  nodes-agri:
+    image: mmt-iot-cse
+    container_name: mmt-iot-nodes-agri
+    working_dir: /app
+    command: ["python", "verticals/agriculture/run_all.py", "--gateway-url", "http://gw-agri:5680"]
+    depends_on:
+      - gw-agri
+    restart: unless-stopped
+
+  # Healthcare gateway — receives patient-monitor data, forwards to the CSE as oneM2M CINs
+  gw-health:
+    image: mmt-iot-cse
+    container_name: mmt-iot-gw-health
+    working_dir: /app/rpi-gateway
+    command: ["python", "run_gateway.py"]
+    depends_on:
+      - cse
+    environment:
+      CSE_BASE_URL: http://cse:8001
+      CSE_ID: id-in
+      AE_NAME: CSmartHealth
+      API_KEY: ${API_KEY:-}
+      GATEWAY_ID: health-gw01
+      LORA_ENABLED: "false"
+      HALOW_ENABLED: "false"
+      HTTP_RECEIVER_ENABLED: "true"
+      HTTP_RECEIVER_HOST: 0.0.0.0
+      HTTP_RECEIVER_PORT: "5685"
+    ports:
+      - "5685:5685"
+    restart: unless-stopped
+
+  # Simulated healthcare node — ESP32 wearable patient monitor
+  nodes-health:
+    image: mmt-iot-cse
+    container_name: mmt-iot-nodes-health
+    working_dir: /app
+    command: ["python", "verticals/healthcare/run_all.py", "--gateway-url", "http://gw-health:5685"]
+    depends_on:
+      - gw-health
+    restart: unless-stopped
+
+  # Original agriculture core nodes — field sensor, borewell, drone, camera
+  nodes-agri-core:
+    image: mmt-iot-cse
+    container_name: mmt-iot-nodes-agri-core
+    working_dir: /app/nodes
+    command: ["python", "run_all_nodes.py", "--gateway-url", "http://gw-agri:5680"]
+    depends_on:
+      - gw-agri
+    restart: unless-stopped
+
+volumes:
+  pgdata:

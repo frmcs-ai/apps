@@ -1,0 +1,44 @@
+{
+  "_comment": "Station crowd model. Zones are the spaces that matter — platforms, concourses and, above all, choke points (FOB stairs, subway mouths, gate lines), where crushes actually happen. Densities are people/m2; omit them to take the defaults (advisory 2.0, alert 3.0, critical 4.0). egressWidthM turns an inflow into a countdown. cells map the gNB cells whose device counts the network-as-sensor path attributes to this zone.",
+  "zones": {
+    "NDLS-PF-1": {
+      "station": "NDLS",
+      "name": "Platform 1",
+      "kind": "platform",
+      "areaM2": 2400,
+      "egressWidthM": 9,
+      "cells": ["ndls-cell-101", "ndls-cell-102"],
+      "alternativeRoute": "FOB 2 (Ajmeri Gate end)",
+      "staffTargets": ["staff.ndls.pf1"],
+      "pisTargets": ["pis.ndls.pf1"],
+      "controlTargets": ["sm.ndls", "control.ndls"]
+    },
+    "NDLS-FOB-1": {
+      "station": "NDLS",
+      "name": "FOB 1 stairs (Paharganj end)",
+      "kind": "chokepoint",
+      "areaM2": 60,
+      "egressWidthM": 3,
+      "advisoryDensity": 1.8,
+      "alertDensity": 2.5,
+      "criticalDensity": 3.5,
+      "cells": ["ndls-cell-105"],
+      "alternativeRoute": "FOB 2 or the subway",
+      "staffTargets": ["staff.ndls.fob1"],
+      "pisTargets": ["pis.ndls.concourse", "pis.ndls.pf1"],
+      "controlTargets": ["sm.ndls", "control.ndls", "rpf.ndls"]
+    },
+    "NDLS-CONCOURSE": {
+      "station": "NDLS",
+      "name": "Main concourse",
+      "kind": "concourse",
+      "areaM2": 1800,
+      "egressWidthM": 12,
+      "cells": ["ndls-cell-110"],
+      "alternativeRoute": "the Ajmeri Gate entrance",
+      "staffTargets": ["staff.ndls.concourse"],
+      "pisTargets": ["pis.ndls.concourse"],
+      "controlTargets": ["sm.ndls", "control.ndls"]
+    }
+  }
+}

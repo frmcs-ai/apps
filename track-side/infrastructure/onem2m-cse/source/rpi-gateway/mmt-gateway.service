@@ -1,0 +1,31 @@
+[Unit]
+Description=MMT IoT Gateway — LoRa/HaLow to oneM2M data forwarder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+WorkingDirectory=/home/pi/mmt-gateway
+ExecStart=/home/pi/mmt-gateway/.venv/bin/python run_gateway.py
+Restart=always
+RestartSec=10
+
+# Environment variables (override defaults from config.py)
+Environment=CSE_BASE_URL=https://m2m.makemytechnology.com
+Environment=GATEWAY_ID=rpi-gw01
+Environment=LOG_LEVEL=INFO
+Environment=LORA_ENABLED=true
+Environment=HALOW_ENABLED=false
+
+# Allow SPI and GPIO access
+SupplementaryGroups=spi gpio dialout
+
+# Logging to journald
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mmt-gateway
+
+[Install]
+WantedBy=multi-user.target

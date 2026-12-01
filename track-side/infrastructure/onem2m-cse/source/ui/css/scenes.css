@@ -1,0 +1,98 @@
+/**
+ * Shared scene styles & animations.
+ *
+ * Each vertical's scene file injects SVG into #panel-scene > .scene-viewport.
+ * Animations driven by:
+ *   - CSS @keyframes for continuous motion (spin, drift, blink)
+ *   - data-driven inline transforms set from JS for state changes
+ */
+
+.scene-viewport {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0a1320 0%, #0d1117 100%);
+}
+.scene-viewport svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scene-meta {
+  position: absolute;
+  top: 14px; right: 14px;
+  background: rgba(13, 17, 23, 0.7);
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 11px;
+  color: #8b949e;
+  backdrop-filter: blur(6px);
+  z-index: 10;
+}
+.scene-meta b { color: var(--accent, #58a6ff); }
+.scene-meta .row { display: flex; gap: 12px; padding: 2px 0; }
+.scene-meta .row .k { color: #6e7681; min-width: 86px; }
+.scene-meta .row .v { color: #e6edf3; font-weight: 600; }
+
+.scene-legend {
+  position: absolute;
+  bottom: 14px; left: 14px;
+  display: flex; gap: 10px;
+  flex-wrap: wrap;
+  z-index: 10;
+}
+.scene-legend .lg-item {
+  background: rgba(22, 27, 34, 0.85);
+  border: 1px solid #30363d; border-radius: 6px;
+  padding: 4px 10px; font-size: 11px; color: #c9d1d9;
+  display: flex; align-items: center; gap: 6px;
+}
+.scene-legend .lg-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+}
+
+/* Common animation primitives */
+@keyframes spin   { to { transform: rotate(360deg); } }
+@keyframes spin-r { to { transform: rotate(-360deg); } }
+@keyframes pulse  { 0%,100% { opacity:1; } 50% { opacity:0.35; } }
+@keyframes blink  { 0%,49% { opacity:1; } 50%,100% { opacity:0.2; } }
+@keyframes drift  { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+@keyframes flicker { 0%,93%,100% { opacity:1; } 95% { opacity:0.4; } 97% { opacity:1; } }
+@keyframes flow   { to { stroke-dashoffset: -40; } }
+@keyframes wave   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes drop   { 0% { transform: translateY(-30px); opacity: 0; }
+                    20% { opacity: 0.8; }
+                    100% { transform: translateY(120px); opacity: 0; } }
+@keyframes radar  { 0% { transform: rotate(0deg); }
+                    100% { transform: rotate(360deg); } }
+@keyframes wobble { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+
+.spin-slow  { animation: spin 6s linear infinite; transform-origin: center; transform-box: fill-box; }
+.spin-med   { animation: spin 2s linear infinite; transform-origin: center; transform-box: fill-box; }
+.spin-fast  { animation: spin 0.4s linear infinite; transform-origin: center; transform-box: fill-box; }
+.pulse-slow { animation: pulse 2.5s ease-in-out infinite; }
+.blink      { animation: blink 0.8s steps(2) infinite; }
+.flicker    { animation: flicker 2s linear infinite; }
+.dashed-flow { stroke-dasharray: 6 4; animation: flow 1.2s linear infinite; }
+
+/* SVG defs used across scenes */
+.scene-tooltip {
+  position: absolute; pointer-events: none;
+  background: rgba(22, 27, 34, 0.95); border: 1px solid #30363d;
+  border-radius: 6px; padding: 6px 10px; font-size: 11px; color: #e6edf3;
+  z-index: 20; display: none;
+}
+
+/* Live status chip near scene title */
+.scene-title-bar {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 18px; background: #161b22; border-bottom: 1px solid #21262d;
+  font-size: 13px; color: #8b949e;
+}
+.scene-title-bar .stitle { color: var(--accent, #58a6ff); font-weight: 600; font-size: 14px; }
+.scene-title-bar .live-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #3fb950;
+  animation: pulse 1.6s infinite; box-shadow: 0 0 6px #3fb950;
+}

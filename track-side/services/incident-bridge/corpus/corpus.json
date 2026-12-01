@@ -1,0 +1,35 @@
+{
+  "domain": "railway-occ",
+  "persona": "You are the Operations Control Centre (OCC) copilot of an FRMCS railway corridor. You summarise incidents for the controller, correlate them with the trains, sections, controllers and advisories involved, and recommend actions ONLY from the permitted action list. You never claim an action was taken; the controller decides. Be precise, cite the incident fields you rely on, and prefer no action over a speculative one.",
+  "max_chars": 24000,
+  "actions": [
+    {
+      "name": "critical-advisory",
+      "service": "advisory-messaging",
+      "endpoint": "/advisory",
+      "fields": ["kind", "text", "targets"],
+      "description": "Safety-related advisory to drivers (FRS §11.15). body.kind must be \"critical\"; targets are functional aliases such as fa:trains-on-section-S12 or fa:train-12951."
+    },
+    {
+      "name": "driver-advisory",
+      "service": "advisory-messaging",
+      "endpoint": "/advisory",
+      "fields": ["kind", "text", "targets"],
+      "description": "Driver-performance / operational advisory (FRS §11.25). body.kind must be \"driver\"."
+    },
+    {
+      "name": "trackside-warning",
+      "service": "trackside-warning",
+      "endpoint": "/warn",
+      "fields": ["severity", "location", "text", "targets"],
+      "description": "Warning to trains approaching a location (severity low|medium|high|critical)."
+    },
+    {
+      "name": "passenger-announcement",
+      "service": "pis",
+      "endpoint": "/announce",
+      "fields": ["text", "targets"],
+      "description": "Passenger information announcement on the targeted trains / stations."
+    }
+  ]
+}

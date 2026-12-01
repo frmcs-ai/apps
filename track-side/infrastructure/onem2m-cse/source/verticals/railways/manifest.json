@@ -1,0 +1,161 @@
+{
+  "id": "railways",
+  "name": "MMT Smart Railways",
+  "subtitle": "Track health, signalling, level crossings, catenary, bridge strain, PdM",
+  "theme_color": "#d29922",
+  "accent_color": "#f0883e",
+  "app_ae": "CSmartRail",
+  "gateway_port": 5681,
+  "map": {
+    "center": [28.7041, 77.1025],
+    "zoom": 12,
+    "tile_layer": "satellite"
+  },
+  "sections": [
+    {
+      "title": "Track Health",
+      "icon": "🛤️",
+      "cards": [
+        {
+          "container": "track-vibration", "title": "Track Vibration", "icon": "📈",
+          "fields": [
+            {"key": "rms_g", "label": "RMS", "unit": "g"},
+            {"key": "peak_g", "label": "Peak", "unit": "g"},
+            {"key": "rail_temp_c", "label": "Rail T", "unit": "°C"},
+            {"key": "strain_microstrain", "label": "Strain", "unit": "µε"},
+            {"key": "tilt_deg", "label": "Tilt", "unit": "°"},
+            {"key": "train_passing", "label": "Train", "type": "bool"}
+          ],
+          "chart_key": "rms_g",
+          "alerts": [
+            {"when": "rail_temp_c > 55", "level": "warning", "message": "Rail buckling risk"},
+            {"when": "tilt_deg > 1.0 or tilt_deg < -1.0", "level": "critical", "message": "Track tilt out of spec"},
+            {"when": "rms_g > 0.6 and not train_passing", "level": "warning", "message": "Anomalous vibration"}
+          ]
+        },
+        {
+          "container": "bridge-strain", "title": "Bridge Strain", "icon": "🌉",
+          "fields": [
+            {"key": "strain_a_µε", "label": "Gauge A", "unit": "µε"},
+            {"key": "strain_b_µε", "label": "Gauge B", "unit": "µε"},
+            {"key": "strain_c_µε", "label": "Gauge C", "unit": "µε"},
+            {"key": "displacement_mm", "label": "Disp", "unit": "mm"},
+            {"key": "deck_temp_c", "label": "Deck", "unit": "°C"},
+            {"key": "train_load", "label": "Loaded", "type": "bool"}
+          ],
+          "chart_key": "displacement_mm",
+          "alerts": [
+            {"when": "displacement_mm > 8 or displacement_mm < -8", "level": "warning", "message": "Bridge deflection high"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Signalling",
+      "icon": "🚦",
+      "cards": [
+        {
+          "container": "signal-light", "title": "Signal Aspect", "icon": "🚥",
+          "fields": [
+            {"key": "aspect", "label": "Aspect"},
+            {"key": "current_a", "label": "I", "unit": "A"},
+            {"key": "voltage_v", "label": "V", "unit": "V"},
+            {"key": "lamp_temp_c", "label": "Lamp T", "unit": "°C"},
+            {"key": "lamp_hours", "label": "Hours", "unit": "h"},
+            {"key": "fault", "label": "Fault", "type": "bool"}
+          ],
+          "chart_key": "current_a",
+          "alerts": [
+            {"when": "fault", "level": "critical", "message": "Signal lamp fault"},
+            {"when": "lamp_hours > 12000", "level": "warning", "message": "Lamp near end of life"}
+          ]
+        },
+        {
+          "container": "axle-counter", "title": "Axle Counter", "icon": "🚆",
+          "fields": [
+            {"key": "section_occupied", "label": "Occupied", "type": "bool"},
+            {"key": "trains_today", "label": "Trains"},
+            {"key": "total_axles", "label": "Axles"},
+            {"key": "last_speed_kmh", "label": "Last v", "unit": "km/h"},
+            {"key": "last_train_direction", "label": "Dir"},
+            {"key": "last_gross_tons", "label": "Tons", "unit": "t"}
+          ],
+          "chart_key": "last_speed_kmh"
+        }
+      ]
+    },
+    {
+      "title": "Level Crossing",
+      "icon": "🚧",
+      "cards": [
+        {
+          "container": "level-crossing", "title": "Crossing", "icon": "⛔",
+          "fields": [
+            {"key": "barrier_state", "label": "Barrier"},
+            {"key": "approach_signal", "label": "Signal"},
+            {"key": "audio_alarm", "label": "Audio"},
+            {"key": "vehicles_total", "label": "Vehicles"},
+            {"key": "barrier_amps", "label": "Motor I", "unit": "A"},
+            {"key": "fault", "label": "Fault", "type": "bool"}
+          ],
+          "chart_key": "barrier_amps",
+          "alerts": [
+            {"when": "fault", "level": "critical", "message": "Crossing fault"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Traction Power",
+      "icon": "⚡",
+      "cards": [
+        {
+          "container": "catenary", "title": "Overhead Line", "icon": "🪢",
+          "fields": [
+            {"key": "voltage_kv", "label": "V", "unit": "kV"},
+            {"key": "current_a", "label": "I", "unit": "A"},
+            {"key": "tension_kn", "label": "Tension", "unit": "kN"},
+            {"key": "wear_pct", "label": "Wear", "unit": "%"},
+            {"key": "arc_event", "label": "Arc", "type": "bool"},
+            {"key": "icing_risk", "label": "Icing", "type": "bool"}
+          ],
+          "chart_key": "voltage_kv",
+          "alerts": [
+            {"when": "voltage_kv < 22 or voltage_kv > 27.5", "level": "warning", "message": "Catenary voltage out of band"},
+            {"when": "wear_pct > 80", "level": "warning", "message": "Contact wire wear high"},
+            {"when": "arc_event", "level": "warning", "message": "Arc detected"}
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Predictive Maintenance",
+      "icon": "🛠️",
+      "cards": [
+        {
+          "container": "predictive-maintenance", "title": "Bogie Health", "icon": "🎯",
+          "fields": [
+            {"key": "bearing_left_c", "label": "Bearing L", "unit": "°C"},
+            {"key": "bearing_right_c", "label": "Bearing R", "unit": "°C"},
+            {"key": "gearbox_oil_c", "label": "Gearbox", "unit": "°C"},
+            {"key": "wheel_flat_score", "label": "Wheel Flat"},
+            {"key": "health_score", "label": "Health"},
+            {"key": "km_run", "label": "km", "unit": "km"}
+          ],
+          "chart_key": "health_score",
+          "alerts": [
+            {"when": "alarm", "level": "critical", "message": "Bogie health degraded — inspect"},
+            {"when": "bearing_left_c > 80 or bearing_right_c > 80", "level": "warning", "message": "Hot bearing"}
+          ]
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {"container": "track-vibration", "icon": "🛤", "label": "Track sensor"},
+    {"container": "level-crossing",  "icon": "🚧", "label": "Level crossing"},
+    {"container": "signal-light",    "icon": "🚦", "label": "Signal"},
+    {"container": "catenary",        "icon": "⚡", "label": "Catenary"},
+    {"container": "bridge-strain",   "icon": "🌉", "label": "Bridge"}
+  ]
+}

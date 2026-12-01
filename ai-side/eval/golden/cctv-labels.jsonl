@@ -1,0 +1,5 @@
+{"camera": "lc-cam-01", "class": "person", "tsMs": 2000}
+{"camera": "lc-cam-01", "class": "person", "tsMs": 3000}
+{"camera": "lc-cam-01", "class": "vehicle", "tsMs": 4500}
+{"camera": "unknown-cam-9", "class": "person", "tsMs": 5000}
+{"camera": "pf2-cam-03", "class": "person", "tsMs": 6000}
